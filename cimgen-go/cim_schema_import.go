@@ -171,7 +171,7 @@ func NewCIMSpecification(cgmesVersion string) *CIMSpecification {
 		Enums:                   make(map[string]*CIMEnum, 0),
 		Ontologies:              make(map[string]*CIMOntology, 0),
 		OntologyList:            make([]*CIMOntology, 0),
-		SpecificationNamespaces: make(map[string]string, 0),
+		SpecificationNamespaces: map[string]string{"md": "http://iec.ch/TC57/61970-552/ModelDescription/1#"}, // NOSONAR
 		ProfileNamespaces:       make(map[string]string),
 		PrimitiveTypes:          make(map[string]*CIMPrimitive, 0),
 		CIMDatatypes:            make(map[string]*CIMDatatype, 0),
@@ -610,11 +610,22 @@ func assignEnumValuesToEnums(cimEnums map[string]*CIMEnum, cimEnumValues []*CIME
 	}
 }
 
-// mergeNamepaces merges two maps of namespaces.
+// mergeNamespaces merges two maps of namespaces.
+// If two rdf files contain the same namespace key with different urls the second url is saved with key ns0, ns1, etc.
 func mergeNamespaces(namespacesMerged, namespaces map[string]string) map[string]string {
 	for k, v := range namespaces {
 		if _, ok := namespacesMerged[k]; !ok {
 			namespacesMerged[k] = v
+		} else if namespacesMerged[k] != v {
+			for idx := 0; ; idx++ {
+				ns := fmt.Sprintf("ns%d", idx)
+				if _, ok := namespacesMerged[ns]; !ok {
+					namespacesMerged[ns] = v
+					break
+				} else if namespacesMerged[ns] == v {
+					break
+				}
+			}
 		}
 	}
 	return namespacesMerged
