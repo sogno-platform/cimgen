@@ -70,6 +70,7 @@ type CIMAttribute struct {
 	Origins                    []string // from RDF schema
 	CIMCategories              []string // from RDF schema
 	VariableName               string   // derived
+	CapitalizedVariableName    string   // derived
 	ColumnName                 string   // derived
 }
 

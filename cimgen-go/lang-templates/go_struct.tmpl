@@ -18,13 +18,13 @@ type {{.Id}} struct {
 {{- range .Attributes}}
 {{- if .IsAssociationUsed }}
 {{- if or .IsPrimitive .IsCIMDatatype}}
-    {{capitalFirstLetter .Label}} {{.LangType}} `xml:"{{.Id}},omitempty"`
+    {{.CapitalizedVariableName}} {{.LangType}} `xml:"{{.Id}},omitempty"`
 {{- else if .IsEnumValue}}
-    {{capitalFirstLetter .Label}} *struct {
+    {{.CapitalizedVariableName}} *struct {
         URI string `xml:"resource,attr"`
     } `xml:"{{.Id}},omitempty"`
 {{- else}}
-    {{capitalFirstLetter .Label}} *struct {
+    {{.CapitalizedVariableName}} *struct {
         MRID string `xml:"resource,attr"`
     } `xml:"{{.Id}},omitempty"`
 {{- end}}

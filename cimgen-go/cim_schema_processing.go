@@ -29,6 +29,7 @@ func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.sortAttributes()
 	cimSpec.setIsInverseRoleAttributeList()
 	cimSpec.setVariableName()
+	cimSpec.setCapitalizedVariableName()
 	cimSpec.removeCircularDependencies()
 	cimSpec.setSuperTypesOfSuperTypes()
 	cimSpec.setSubTypesOfSubTypes()
@@ -338,7 +339,7 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 				attr.HasInverseRole = true
 				parts := strings.Split(attr.CIMInverseRole, ".")
 				if len(parts) == 2 {
-					attr.InverseRoleAttribute = parts[1]
+					attr.InverseRoleAttribute = capitalizedVariableName(parts[1])
 				}
 			}
 		}
@@ -508,6 +509,26 @@ func (cimSpec *CIMSpecification) setVariableName() {
 			}
 		}
 	}
+}
+
+// setCapitalizedVariableName sets the name of the label used as variable name with upper case first character.
+// Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
+// CapitalizedVariableName is used as name part of getter/setter in Java, and as exported Go identifier.
+func (cimSpec *CIMSpecification) setCapitalizedVariableName() {
+	for _, t := range cimSpec.Types {
+		for _, attr := range t.Attributes {
+			attr.CapitalizedVariableName = capitalizedVariableName(attr.Label)
+		}
+	}
+}
+
+func capitalizedVariableName(label string) string {
+	if label == "Name" {
+		label = "_" + label
+	} else if len(label) > 0 {
+		label = strings.ToUpper(label[:1]) + label[1:]
+	}
+	return label
 }
 
 // setTableName name of the database table for a class name.
