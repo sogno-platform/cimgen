@@ -83,6 +83,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 				} else {
 					attr.DataType = attr.CIMDataType
 				}
+				attr.IsList = false // TODO list of primitives currently not supported
 			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.CIMDataType, cimSpec) {
 				attr.IsCIMDatatype = true
 				attr.DataType = cimSpec.CIMDatatypes[attr.CIMDataType].PrimitiveType
