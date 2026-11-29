@@ -624,11 +624,12 @@ func mergeNamespaces(namespacesMerged, namespaces map[string]string) map[string]
 func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
 	for k := range types {
 		if v, ok := typesMerged[k]; ok {
-			if typesMerged[k].SuperType == "" {
+			if v.SuperType == "" {
 				v.SuperType = types[k].SuperType
 			}
 
-			if typesMerged[k].CIMStereotype == "" {
+			if types[k].CIMStereotype != "" &&
+				slices.Contains([]string{"", "abstract", "Description"}, v.CIMStereotype) {
 				v.CIMStereotype = types[k].CIMStereotype
 			}
 
@@ -773,18 +774,27 @@ func extractResource(obj map[string]interface{}, key string) string {
 }
 
 // extractStringOrResource extracts a string value or a resource URI from an interface{}.
-// It handles cases where the input is a string, a map with a resource, or a slice of maps.
+// It handles cases where the input is a string, a slice of strings, a map with a resource, or a slice of maps.
 // It returns an empty string if no valid value is found.
 func extractStringOrResource(obj interface{}) string {
 	switch item := obj.(type) {
 	case string:
 		return item
+	case []string:
+		if len(item) > 0 {
+			return item[0]
+		}
 	case map[string]interface{}:
 		return item["@rdf:resource"].(string)
 	case []interface{}:
 		for _, m := range item {
 			if m, ok := m.(map[string]interface{}); ok {
 				return m["@rdf:resource"].(string)
+			}
+		}
+		for _, m := range item {
+			if s, ok := m.(string); ok {
+				return s
 			}
 		}
 	}

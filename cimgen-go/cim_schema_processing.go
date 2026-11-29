@@ -76,7 +76,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	// then, determine attribute data types
 	for _, t := range cimSpec.Types {
 		for _, attr := range t.Attributes {
-			if attr.CIMStereotype == "Primitive" || isPrimitiveType(attr.CIMDataType) {
+			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
 				if attr.CIMDataType == DateTypeDecimal {
 					attr.DataType = DataTypeFloat
@@ -154,25 +154,20 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	}
 }
 
-// IsPrimitiveType checks if the given type string is a known data type.
-func isPrimitiveType(typeStr string) bool {
-	switch typeStr {
-	case DataTypeString, DataTypeInteger, DataTypeBoolean,
-		DataTypeFloat, DateTypeDecimal, DataTypeDate,
-		DataTypeDateTime, DataTypeMonthDay, DataTypeDuration:
+// isPrimitiveType checks if the given type string is a known primitive type.
+func isPrimitiveType(typeStr string, cimSpec *CIMSpecification) bool {
+	if _, ok := cimSpec.PrimitiveTypes[typeStr]; ok {
 		return true
-	default:
-		return false
 	}
+	return false
 }
 
-// is CIMDatatype checks if the given type string is a known CIM data type.
+// isCIMDatatype checks if the given type string is a known CIM data type.
 func isCIMDatatype(typeStr string, cimSpec *CIMSpecification) bool {
 	if _, ok := cimSpec.CIMDatatypes[typeStr]; ok {
 		return true
-	} else {
-		return false
 	}
+	return false
 }
 
 // isEnumType checks if the given type string is a known enumeration type.
