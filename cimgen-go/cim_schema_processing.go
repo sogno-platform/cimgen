@@ -482,15 +482,25 @@ func (cimSpec *CIMSpecification) setIsInverseRoleAttributeList() {
 func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) bool {
 	if a.CIMInverseRole != "" {
 		parts := strings.Split(a.CIMInverseRole, ".")
+		if len(parts) != 2 {
+			fmt.Printf("Warning: CIMInverseRole '%s' for attribute '%s' invalid\n", a.CIMInverseRole, a.Id)
+			return false
+		}
 		inverseType := parts[0]
 		inverseLabel := parts[1]
 
-		for _, inverseAttr := range cimSpec.Types[inverseType].Attributes {
-			if inverseAttr.Label == inverseLabel {
-				if inverseAttr.IsList {
-					return true
+		if t, ok := cimSpec.Types[inverseType]; ok {
+			for _, inverseAttr := range t.Attributes {
+				if inverseAttr.Label == inverseLabel {
+					if inverseAttr.IsList {
+						return true
+					}
 				}
 			}
+		} else {
+			fmt.Printf("Warning: inverseType '%s' not found for CIMInverseRole '%s' of attribute '%s'\n",
+				inverseType, a.CIMInverseRole, a.Id)
+			return false
 		}
 	}
 	return false
