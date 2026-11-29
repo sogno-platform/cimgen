@@ -817,6 +817,9 @@ func extractStringOrResource(obj interface{}) string {
 // It handles lists of map entries like "_", and map entries like "_", and "@rdfs:Literal".
 func extractText(obj map[string]interface{}, key string) string {
 	if v, ok := obj[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
 		if l, ok := v.([]map[string]interface{}); ok && len(l) > 0 {
 			v = l[0]
 		}
