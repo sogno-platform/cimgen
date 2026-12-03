@@ -53,3 +53,147 @@ func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expecte
 		t.Error("CIM schema import test failed, output file hash does not match expected hash")
 	}
 }
+
+func TestExtractText(t *testing.T) {
+	tests := []struct {
+		name     string
+		obj      map[string]interface{}
+		key      string
+		expected string
+	}{
+		{
+			name: "key does not exist",
+			obj: map[string]interface{}{
+				"otherKey": map[string]interface{}{
+					"_": "text",
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "",
+		},
+		{
+			name: "extract from map using underscore key",
+			obj: map[string]interface{}{
+				"rdfs:comment": map[string]interface{}{
+					"_": "Description of the element",
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "Description of the element",
+		},
+		{
+			name: "extract from map using @rdfs:Literal",
+			obj: map[string]interface{}{
+				"rdfs:label": map[string]interface{}{
+					"@rdfs:Literal": "ElementLabel",
+				},
+			},
+			key:      "rdfs:label",
+			expected: "ElementLabel",
+		},
+		{
+			name: "underscore takes precedence over @rdfs:Literal",
+			obj: map[string]interface{}{
+				"rdfs:comment": map[string]interface{}{
+					"_":             "Preferred text",
+					"@rdfs:Literal": "Secondary text",
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "Preferred text",
+		},
+		{
+			name: "fallback to @rdfs:Literal if underscore is empty",
+			obj: map[string]interface{}{
+				"rdfs:comment": map[string]interface{}{
+					"_":             "",
+					"@rdfs:Literal": "Fallback text",
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "Fallback text",
+		},
+		{
+			name: "extract from slice of maps uses first element",
+			obj: map[string]interface{}{
+				"rdfs:comment": []map[string]interface{}{
+					{"_": "First comment"},
+					{"_": "Second comment"},
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "First comment",
+		},
+		{
+			name: "empty slice of maps returns empty string",
+			obj: map[string]interface{}{
+				"rdfs:comment": []map[string]interface{}{},
+			},
+			key:      "rdfs:comment",
+			expected: "",
+		},
+		{
+			name: "map without text keys returns empty string",
+			obj: map[string]interface{}{
+				"rdfs:comment": map[string]interface{}{
+					"@someAttr": "value",
+				},
+			},
+			key:      "rdfs:comment",
+			expected: "",
+		},
+		{
+			name: "string value returns string",
+			obj: map[string]interface{}{
+				"rdfs:comment": "plain text",
+			},
+			key:      "rdfs:comment",
+			expected: "plain text",
+		},
+		{
+			name: "nil value returns empty string",
+			obj: map[string]interface{}{
+				"rdfs:comment": nil,
+			},
+			key:      "rdfs:comment",
+			expected: "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := extractText(tc.obj, tc.key)
+			if actual != tc.expected {
+				t.Errorf("extractText() = %q, want %q", actual, tc.expected)
+			}
+		})
+	}
+}
+
+func TestCleanText(t *testing.T) {
+	tests := []struct {
+		name       string
+		htmlString string
+		expected   string
+	}{
+		{
+			name:       "text with tags, line breaks and other whitespaces",
+			htmlString: "to:\n\u003cul\u003e\n\t\u003cli\u003eElectric vehicles (EVs)\u003c/li\u003e\n\t\u003cli\u003eElectrically powered",
+			expected:   "to: Electric vehicles (EVs) Electrically powered",
+		},
+		{
+			name:       "text with non-html tags",
+			htmlString: "general structure: \"urn:\u0026lt;namespace\u0026gt;:\u0026lt;identifier\u0026gt;\" where \u0026lt;namespace\u0026gt; identifies",
+			expected:   "general structure: 'urn::' where identifies",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			actual := cleanText(tc.htmlString)
+			if actual != tc.expected {
+				t.Errorf("cleanText() = %q, want %q", actual, tc.expected)
+			}
+		})
+	}
+}

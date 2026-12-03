@@ -491,11 +491,8 @@ func isAssociationUsed(associationUsed string) bool {
 }
 
 func cleanText(htmlString string) string {
-	plainText, err := stripTagsManual(htmlString)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		return ""
-	}
+	decoded := html.UnescapeString(htmlString)
+	plainText := stripTagsString(decoded)
 
 	// Replace special characters
 	// We might want to enable some of these replacements in the future
@@ -512,34 +509,6 @@ func cleanText(htmlString string) string {
 
 	// Clean up leading/trailing whitespace and normalize spacing
 	return strings.TrimSpace(plainText)
-}
-
-// stripTagsManual parses HTML from a string and extracts only the plain text content.
-func stripTagsManual(htmlInput string) (string, error) {
-	// Use strings.NewReader to create an io.Reader from the input string
-	doc, err := html.Parse(strings.NewReader(htmlInput))
-	if err != nil {
-		return "", fmt.Errorf("failed to parse HTML: %w", err)
-	}
-
-	var builder strings.Builder
-	// Call the recursive function to traverse the nodes and extract text
-	traverseAndExtractText(doc, &builder)
-
-	return builder.String(), nil
-}
-
-// traverseAndExtractText recursively walks the HTML node tree and appends text nodes to a strings.Builder.
-func traverseAndExtractText(n *html.Node, builder *strings.Builder) {
-	// If the node is a TextNode, append its data to the builder
-	if n.Type == html.TextNode {
-		builder.WriteString(n.Data)
-	}
-
-	// Recurse through all child nodes
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		traverseAndExtractText(c, builder)
-	}
 }
 
 // processEnum processes a map representing a CIM enumeration and returns a CIMEnum struct.
