@@ -6,6 +6,7 @@ package cimgen
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -13,6 +14,7 @@ import (
 // postprocess performs various post-processing steps on the CIMSpecification.
 func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.determineDataTypes()
+	cimSpec.checkDataTypes()
 	cimSpec.addOriginsOfAttributes()
 	cimSpec.setProfilePriorities()
 
@@ -154,6 +156,21 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 			t.EnumTypes = append(t.EnumTypes, et)
 		}
 		sort.Strings(t.EnumTypes)
+	}
+}
+
+// checkDataTypes filters out attributes with not existing datatype.
+func (cimSpec *CIMSpecification) checkDataTypes() {
+	for _, t := range cimSpec.Types {
+		t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
+			if attr.IsClass || attr.IsList {
+				if _, ok := cimSpec.Types[attr.DataType]; !ok {
+					fmt.Printf("Warning: Class '{%s}' as type of attribute '{%s}' not found.\n", attr.DataType, attr.Id)
+					return true // delete attribute because of not existing datatype
+				}
+			}
+			return false
+		})
 	}
 }
 
