@@ -343,9 +343,10 @@ def _add_class(classes_map: dict[str, CIMComponentDefinition], rdfs_entry: RDFSE
     # Exclude DifferenceModel definitions
     if rdfs_entry.namespace() == all_namespaces.get("dm"):
         return
-    if rdfs_entry.label() in classes_map:
-        logger.error(f"Class {rdfs_entry.label()} already exists.")
-    classes_map[rdfs_entry.label()] = CIMComponentDefinition(rdfs_entry)
+    class_name = rdfs_entry.about()
+    if class_name in classes_map:
+        logger.error(f"Class {class_name} already exists.")
+    classes_map[class_name] = CIMComponentDefinition(rdfs_entry)
 
 
 def _add_profile_to_packages(profile_name: str, short_profile_name: str, profile_uri_list: list[str]) -> None:
