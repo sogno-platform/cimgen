@@ -74,9 +74,9 @@ class RDFSEntry:
     def comment(self) -> str:
         if "rdfs:comment" in self.json_definition:
             comment = RDFSEntry._extract_text(self.json_definition["rdfs:comment"])
-            decoded = html.unescape(html.unescape(comment))
-            plain_text = re.sub(r"<[^ =>][^>]*>", "", decoded)
-            one_line = re.sub(r"\s+", " ", plain_text).strip()
+            decoded = html.unescape(comment)
+            plain_text = _strip_tags(decoded)
+            one_line = _strip_white_space(plain_text)
             return one_line.replace('"', "'").replace("–", "-")
         else:
             return ""
@@ -1001,7 +1001,8 @@ def _check_merge_enum(class_name: str, enum: dict, new_enum: dict) -> None:
 
 
 _RDFS_COMMENT_REGEX = re.compile(r"(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)", flags=re.DOTALL)
-_HTML_TAG_REGEX = re.compile(r"<[^>]+>")
+_HTML_TAG_REGEX = re.compile(r"<[^ =>][^>]*>")
+_WHITESPACES_REGEX = re.compile(r"\s+")
 
 
 def _clean_comments(xml_text: str) -> str:
@@ -1011,6 +1012,24 @@ def _clean_comments(xml_text: str) -> str:
     :return:         String with cleaned comments.
     """
     return _RDFS_COMMENT_REGEX.sub(
-        lambda m: m.group(1) + _HTML_TAG_REGEX.sub("", m.group(2)) + m.group(3),
+        lambda m: m.group(1) + _strip_tags(m.group(2)) + m.group(3),
         xml_text,
     )
+
+
+def _strip_tags(xml_text: str) -> str:
+    """Remove HTML/XML formatting tags from xml text.
+
+    :param xml_text: String with HTML/XML tags.
+    :return:         String with HTML/XML tags removed.
+    """
+    return _HTML_TAG_REGEX.sub("", xml_text)
+
+
+def _strip_white_space(text: str) -> str:
+    """Replace runs of white space characters with one space.
+
+    :param text: String with white space characters.
+    :return:     One line string.
+    """
+    return _WHITESPACES_REGEX.sub(" ", text).strip()
