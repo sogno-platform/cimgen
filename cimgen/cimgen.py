@@ -885,7 +885,7 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
     :return:            Is the attribute okay?
     """
     # Exclude ModelDescription and DifferenceModel definitions
-    if attribute["namespace"] in (all_namespaces.get("md"), all_namespaces.get("dm")):
+    if "namespace" not in attribute or attribute["namespace"] in (all_namespaces.get("md"), all_namespaces.get("dm")):
         return False
     about = attribute["about"]
     domain = attribute["domain"]
