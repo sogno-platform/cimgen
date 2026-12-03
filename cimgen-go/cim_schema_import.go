@@ -311,9 +311,10 @@ func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMType, map[st
 				cimTypes[e.Id] = &e
 			}
 		} else if strings.Contains(objType, "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property") { // NOSONAR
-			cimAttribute := processProperty(v)
-			cimAttribute.Origins = []string{cimOntology.Keyword}
-			cimAttributes = append(cimAttributes, &cimAttribute)
+			if cimAttribute, err := processProperty(v); err == nil {
+				cimAttribute.Origins = []string{cimOntology.Keyword}
+				cimAttributes = append(cimAttributes, &cimAttribute)
+			}
 		} else if strings.Contains(objType, "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#ClassCategory") { // NOSONAR
 			// already processed
 		} else if strings.Contains(objType, "http://www.w3.org/2002/07/owl#Ontology") { // NOSONAR
@@ -452,12 +453,16 @@ func processCIMDatatypes(classMap map[string]interface{}) CIMDatatype {
 	}
 }
 
-// processProperty processes a map representing a CIM property and returns a CIMAttribute struct.
-func processProperty(classMap map[string]interface{}) CIMAttribute {
+// processProperty processes a map representing a CIM property and returns a CIMAttribute struct or an error.
+func processProperty(classMap map[string]interface{}) (CIMAttribute, error) {
+	about := extractValue(classMap, "@rdf:about")
+	if !strings.Contains(about, "#") {
+		return CIMAttribute{}, fmt.Errorf("Attribute without namespace: %s", about)
+	}
 	associationUsed := strings.ToLower(extractStringOrResource(classMap["cims:AssociationUsed"]))
 	return CIMAttribute{
-		Id:                 extractURIEnd(extractValue(classMap, "@rdf:about")),
-		Namespace:          extractURIPath(extractValue(classMap, "@rdf:about")),
+		Id:                 extractURIEnd(about),
+		Namespace:          extractURIPath(about),
 		Label:              extractText(classMap, "rdfs:label"),
 		Comment:            cleanText(extractText(classMap, "rdfs:comment")),
 		CIMStereotype:      extractURIEnd(extractStringOrResource(classMap["cims:stereotype"])),
@@ -471,7 +476,7 @@ func processProperty(classMap map[string]interface{}) CIMAttribute {
 		CIMMultiplicity:    extractResource(classMap, "cims:multiplicity"),
 		IsList:             isListAttribute(extractResource(classMap, "cims:multiplicity")),
 		CIMIsFixed:         extractText(classMap, "cims:isFixed"),
-	}
+	}, nil
 }
 
 func isListAttribute(multiplicity string) bool {
