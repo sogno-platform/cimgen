@@ -783,6 +783,9 @@ func mergePrimitives(typesMerged, types map[string]*CIMPrimitive) map[string]*CI
 // It returns an empty string if the key does not exist or the value is not a map.
 func extractResource(obj map[string]interface{}, key string) string {
 	if v, ok := obj[key]; ok {
+		if l, ok := v.([]map[string]interface{}); ok && len(l) > 0 {
+			v = l[0]
+		}
 		if m, ok := v.(map[string]interface{}); ok {
 			return m["@rdf:resource"].(string)
 		}
@@ -824,6 +827,11 @@ func extractText(obj map[string]interface{}, key string) string {
 	if v, ok := obj[key]; ok {
 		if s, ok := v.(string); ok {
 			return s
+		}
+		if l, ok := v.([]string); ok {
+			if len(l) > 0 {
+				return l[0]
+			}
 		}
 		if l, ok := v.([]map[string]interface{}); ok && len(l) > 0 {
 			v = l[0]
