@@ -890,13 +890,17 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
     about = attribute["about"]
     domain = attribute["domain"]
     label = attribute["label"]
-    if domain and classes_map.get(domain):
-        if about == domain + "." + label:
-            return True
+    attribute_class = _get_attribute_class(attribute)
+    if not domain or not classes_map.get(domain):
+        logger.error(f"Class '{domain}' for attribute '{about}' not found.")
+        return False
+    if not attribute_class or not classes_map.get(attribute_class):
+        logger.error(f"Class '{attribute_class}' as type of attribute '{about}' not found.")
+        return False
+    if about != domain + "." + label:
         logger.warning(f"Skip attribute '{about}' of domain '{domain}' because of wrong or missing class.")
         return False
-    logger.error(f"Class '{domain}' for attribute '{about}' not found.")
-    return False
+    return True
 
 
 def _check_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
