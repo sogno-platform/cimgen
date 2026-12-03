@@ -156,8 +156,10 @@ class RDFSEntry:
     # Extracts the text out of the dictionary after xmltodict, text is labeled by key '_'
     @staticmethod
     def _extract_text(object_dic) -> str:
-        if isinstance(object_dic, list):
-            return object_dic[0]["_"]
+        if isinstance(object_dic, list) and len(object_dic) > 0:
+            object_dic = object_dic[0]
+        if isinstance(object_dic, str):
+            return object_dic
         if isinstance(object_dic, dict):
             if "_" in object_dic.keys():
                 return object_dic["_"]
