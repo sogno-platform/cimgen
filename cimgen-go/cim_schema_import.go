@@ -845,13 +845,18 @@ func extractValue(obj map[string]interface{}, key string) string {
 }
 
 // extractURIEnd extracts the fragment identifier from a URI (the part after the '#').
+// It returns the complete string if there is no '#'.
 func extractURIEnd(uri string) string {
 	l := strings.Split(uri, "#")
 	return l[len(l)-1]
 }
 
 // extractURIPath extracts the path part of a URI (the part before the '#').
+// It returns an empty string if there is no '#'.
 func extractURIPath(uri string) string {
 	l := strings.Split(uri, "#")
-	return l[0]
+	if len(l) > 1 {
+		return l[0]
+	}
+	return ""
 }
