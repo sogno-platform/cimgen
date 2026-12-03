@@ -331,15 +331,9 @@ def _entry_types_version_2(rdfs_entry: RDFSEntry) -> list[str]:
 
 
 def _entry_types_version_3(rdfs_entry: RDFSEntry) -> list[str]:
-    entry_types: list[str] = []
-    if rdfs_entry.type() == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#ClassCategory":  # NOSONAR
-        entry_types.append("profile_name_v3")
     if rdfs_entry.about() == "Ontology":
-        entry_types.append("profile_iri_v3")
-    if rdfs_entry.keyword():
-        entry_types.append("short_profile_name_v3")
-
-    return entry_types
+        return ["profile_name_v3", "short_profile_name_v3", "profile_iri_v3"]
+    return []
 
 
 def _add_class(classes_map: dict[str, CIMComponentDefinition], rdfs_entry: RDFSEntry) -> None:
@@ -394,7 +388,7 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
             if "profile_name_v2_4" in rdfs_entry_types:
                 profile_name = rdfs_entry.about()
             if "profile_name_v3" in rdfs_entry_types:
-                profile_name = rdfs_entry.label()
+                profile_name = rdfs_entry.namespace().removesuffix("#").removesuffix("-EU").rsplit("/", 1)[-1]
         if not short_profile_name:
             if "short_profile_name_v2_4" in rdfs_entry_types and rdfs_entry.is_fixed():
                 short_profile_name = rdfs_entry.is_fixed()
