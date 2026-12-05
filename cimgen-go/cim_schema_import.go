@@ -70,6 +70,7 @@ type CIMAttribute struct {
 	Origins                    []string // from RDF schema
 	CIMCategories              []string // from RDF schema
 	VariableName               string   // derived
+	CapitalizedVariableName    string   // derived
 	ColumnName                 string   // derived
 }
 
@@ -171,7 +172,7 @@ func NewCIMSpecification(cgmesVersion string) *CIMSpecification {
 		Enums:                   make(map[string]*CIMEnum, 0),
 		Ontologies:              make(map[string]*CIMOntology, 0),
 		OntologyList:            make([]*CIMOntology, 0),
-		SpecificationNamespaces: make(map[string]string, 0),
+		SpecificationNamespaces: map[string]string{"md": "http://iec.ch/TC57/61970-552/ModelDescription/1#"}, // NOSONAR
 		ProfileNamespaces:       make(map[string]string),
 		PrimitiveTypes:          make(map[string]*CIMPrimitive, 0),
 		CIMDatatypes:            make(map[string]*CIMDatatype, 0),
@@ -214,7 +215,7 @@ func (cimSpec *CIMSpecification) ImportCIMSchemaFiles(schemaFiles string) error 
 // addRDFMap adds the CIM types, enums, and ontology from the input map to the CIMSpecification.
 func (cimSpec *CIMSpecification) addRDFMap(inputMap map[string]interface{}) {
 	cimTypes, cimEnums, cimOntology, namespaces, cimDatatypes, cimPrimitives := processRDFMap(inputMap)
-	if cimOntology.Keyword == "" || cimOntology.Keyword == "FH" || cimOntology.Keyword == "DH" {
+	if slices.Contains([]string{"", "FH", "DH", "DM"}, cimOntology.Keyword) {
 		return
 	}
 	cimSpec.Types = mergeCimTypes(cimSpec.Types, cimTypes)
@@ -310,9 +311,10 @@ func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMType, map[st
 				cimTypes[e.Id] = &e
 			}
 		} else if strings.Contains(objType, "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property") { // NOSONAR
-			cimAttribute := processProperty(v)
-			cimAttribute.Origins = []string{cimOntology.Keyword}
-			cimAttributes = append(cimAttributes, &cimAttribute)
+			if cimAttribute, err := processProperty(v); err == nil {
+				cimAttribute.Origins = []string{cimOntology.Keyword}
+				cimAttributes = append(cimAttributes, &cimAttribute)
+			}
 		} else if strings.Contains(objType, "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#ClassCategory") { // NOSONAR
 			// already processed
 		} else if strings.Contains(objType, "http://www.w3.org/2002/07/owl#Ontology") { // NOSONAR
@@ -451,12 +453,16 @@ func processCIMDatatypes(classMap map[string]interface{}) CIMDatatype {
 	}
 }
 
-// processProperty processes a map representing a CIM property and returns a CIMAttribute struct.
-func processProperty(classMap map[string]interface{}) CIMAttribute {
+// processProperty processes a map representing a CIM property and returns a CIMAttribute struct or an error.
+func processProperty(classMap map[string]interface{}) (CIMAttribute, error) {
+	about := extractValue(classMap, "@rdf:about")
+	if !strings.Contains(about, "#") {
+		return CIMAttribute{}, fmt.Errorf("Attribute without namespace: %s", about)
+	}
 	associationUsed := strings.ToLower(extractStringOrResource(classMap["cims:AssociationUsed"]))
 	return CIMAttribute{
-		Id:                 extractURIEnd(extractValue(classMap, "@rdf:about")),
-		Namespace:          extractURIPath(extractValue(classMap, "@rdf:about")),
+		Id:                 extractURIEnd(about),
+		Namespace:          extractURIPath(about),
 		Label:              extractText(classMap, "rdfs:label"),
 		Comment:            cleanText(extractText(classMap, "rdfs:comment")),
 		CIMStereotype:      extractURIEnd(extractStringOrResource(classMap["cims:stereotype"])),
@@ -470,7 +476,7 @@ func processProperty(classMap map[string]interface{}) CIMAttribute {
 		CIMMultiplicity:    extractResource(classMap, "cims:multiplicity"),
 		IsList:             isListAttribute(extractResource(classMap, "cims:multiplicity")),
 		CIMIsFixed:         extractText(classMap, "cims:isFixed"),
-	}
+	}, nil
 }
 
 func isListAttribute(multiplicity string) bool {
@@ -485,11 +491,8 @@ func isAssociationUsed(associationUsed string) bool {
 }
 
 func cleanText(htmlString string) string {
-	plainText, err := stripTagsManual(htmlString)
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-		return ""
-	}
+	decoded := html.UnescapeString(htmlString)
+	plainText := stripTagsString(decoded)
 
 	// Replace special characters
 	// We might want to enable some of these replacements in the future
@@ -506,34 +509,6 @@ func cleanText(htmlString string) string {
 
 	// Clean up leading/trailing whitespace and normalize spacing
 	return strings.TrimSpace(plainText)
-}
-
-// stripTagsManual parses HTML from a string and extracts only the plain text content.
-func stripTagsManual(htmlInput string) (string, error) {
-	// Use strings.NewReader to create an io.Reader from the input string
-	doc, err := html.Parse(strings.NewReader(htmlInput))
-	if err != nil {
-		return "", fmt.Errorf("failed to parse HTML: %w", err)
-	}
-
-	var builder strings.Builder
-	// Call the recursive function to traverse the nodes and extract text
-	traverseAndExtractText(doc, &builder)
-
-	return builder.String(), nil
-}
-
-// traverseAndExtractText recursively walks the HTML node tree and appends text nodes to a strings.Builder.
-func traverseAndExtractText(n *html.Node, builder *strings.Builder) {
-	// If the node is a TextNode, append its data to the builder
-	if n.Type == html.TextNode {
-		builder.WriteString(n.Data)
-	}
-
-	// Recurse through all child nodes
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		traverseAndExtractText(c, builder)
-	}
 }
 
 // processEnum processes a map representing a CIM enumeration and returns a CIMEnum struct.
@@ -610,11 +585,22 @@ func assignEnumValuesToEnums(cimEnums map[string]*CIMEnum, cimEnumValues []*CIME
 	}
 }
 
-// mergeNamepaces merges two maps of namespaces.
+// mergeNamespaces merges two maps of namespaces.
+// If two rdf files contain the same namespace key with different urls the second url is saved with key ns0, ns1, etc.
 func mergeNamespaces(namespacesMerged, namespaces map[string]string) map[string]string {
 	for k, v := range namespaces {
 		if _, ok := namespacesMerged[k]; !ok {
 			namespacesMerged[k] = v
+		} else if namespacesMerged[k] != v {
+			for idx := 0; ; idx++ {
+				ns := fmt.Sprintf("ns%d", idx)
+				if _, ok := namespacesMerged[ns]; !ok {
+					namespacesMerged[ns] = v
+					break
+				} else if namespacesMerged[ns] == v {
+					break
+				}
+			}
 		}
 	}
 	return namespacesMerged
@@ -624,11 +610,12 @@ func mergeNamespaces(namespacesMerged, namespaces map[string]string) map[string]
 func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
 	for k := range types {
 		if v, ok := typesMerged[k]; ok {
-			if typesMerged[k].SuperType == "" {
+			if v.SuperType == "" {
 				v.SuperType = types[k].SuperType
 			}
 
-			if typesMerged[k].CIMStereotype == "" {
+			if types[k].CIMStereotype != "" &&
+				slices.Contains([]string{"", "abstract", "Description"}, v.CIMStereotype) {
 				v.CIMStereotype = types[k].CIMStereotype
 			}
 
@@ -765,6 +752,9 @@ func mergePrimitives(typesMerged, types map[string]*CIMPrimitive) map[string]*CI
 // It returns an empty string if the key does not exist or the value is not a map.
 func extractResource(obj map[string]interface{}, key string) string {
 	if v, ok := obj[key]; ok {
+		if l, ok := v.([]map[string]interface{}); ok && len(l) > 0 {
+			v = l[0]
+		}
 		if m, ok := v.(map[string]interface{}); ok {
 			return m["@rdf:resource"].(string)
 		}
@@ -773,18 +763,27 @@ func extractResource(obj map[string]interface{}, key string) string {
 }
 
 // extractStringOrResource extracts a string value or a resource URI from an interface{}.
-// It handles cases where the input is a string, a map with a resource, or a slice of maps.
+// It handles cases where the input is a string, a slice of strings, a map with a resource, or a slice of maps.
 // It returns an empty string if no valid value is found.
 func extractStringOrResource(obj interface{}) string {
 	switch item := obj.(type) {
 	case string:
 		return item
+	case []string:
+		if len(item) > 0 {
+			return item[0]
+		}
 	case map[string]interface{}:
 		return item["@rdf:resource"].(string)
 	case []interface{}:
 		for _, m := range item {
 			if m, ok := m.(map[string]interface{}); ok {
 				return m["@rdf:resource"].(string)
+			}
+		}
+		for _, m := range item {
+			if s, ok := m.(string); ok {
+				return s
 			}
 		}
 	}
@@ -795,6 +794,14 @@ func extractStringOrResource(obj interface{}) string {
 // It handles lists of map entries like "_", and map entries like "_", and "@rdfs:Literal".
 func extractText(obj map[string]interface{}, key string) string {
 	if v, ok := obj[key]; ok {
+		if s, ok := v.(string); ok {
+			return s
+		}
+		if l, ok := v.([]string); ok {
+			if len(l) > 0 {
+				return l[0]
+			}
+		}
 		if l, ok := v.([]map[string]interface{}); ok && len(l) > 0 {
 			v = l[0]
 		}
@@ -820,13 +827,18 @@ func extractValue(obj map[string]interface{}, key string) string {
 }
 
 // extractURIEnd extracts the fragment identifier from a URI (the part after the '#').
+// It returns the complete string if there is no '#'.
 func extractURIEnd(uri string) string {
 	l := strings.Split(uri, "#")
 	return l[len(l)-1]
 }
 
 // extractURIPath extracts the path part of a URI (the part before the '#').
+// It returns an empty string if there is no '#'.
 func extractURIPath(uri string) string {
 	l := strings.Split(uri, "#")
-	return l[0]
+	if len(l) > 1 {
+		return l[0]
+	}
+	return ""
 }

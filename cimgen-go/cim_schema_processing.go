@@ -5,6 +5,8 @@
 package cimgen
 
 import (
+	"fmt"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -12,6 +14,7 @@ import (
 // postprocess performs various post-processing steps on the CIMSpecification.
 func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.determineDataTypes()
+	cimSpec.checkDataTypes()
 	cimSpec.addOriginsOfAttributes()
 	cimSpec.setProfilePriorities()
 
@@ -28,6 +31,7 @@ func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.sortAttributes()
 	cimSpec.setIsInverseRoleAttributeList()
 	cimSpec.setVariableName()
+	cimSpec.setCapitalizedVariableName()
 	cimSpec.removeCircularDependencies()
 	cimSpec.setSuperTypesOfSuperTypes()
 	cimSpec.setSubTypesOfSubTypes()
@@ -76,13 +80,14 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	// then, determine attribute data types
 	for _, t := range cimSpec.Types {
 		for _, attr := range t.Attributes {
-			if attr.CIMStereotype == "Primitive" || isPrimitiveType(attr.CIMDataType) {
+			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
 				if attr.CIMDataType == DateTypeDecimal {
 					attr.DataType = DataTypeFloat
 				} else {
 					attr.DataType = attr.CIMDataType
 				}
+				attr.IsList = false // TODO list of primitives currently not supported
 			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.CIMDataType, cimSpec) {
 				attr.IsCIMDatatype = true
 				attr.DataType = cimSpec.CIMDatatypes[attr.CIMDataType].PrimitiveType
@@ -154,25 +159,35 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	}
 }
 
-// IsPrimitiveType checks if the given type string is a known data type.
-func isPrimitiveType(typeStr string) bool {
-	switch typeStr {
-	case DataTypeString, DataTypeInteger, DataTypeBoolean,
-		DataTypeFloat, DateTypeDecimal, DataTypeDate,
-		DataTypeDateTime, DataTypeMonthDay, DataTypeDuration:
-		return true
-	default:
-		return false
+// checkDataTypes filters out attributes with not existing datatype.
+func (cimSpec *CIMSpecification) checkDataTypes() {
+	for _, t := range cimSpec.Types {
+		t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
+			if attr.IsClass || attr.IsList {
+				if _, ok := cimSpec.Types[attr.DataType]; !ok {
+					fmt.Printf("Warning: Class '{%s}' as type of attribute '{%s}' not found.\n", attr.DataType, attr.Id)
+					return true // delete attribute because of not existing datatype
+				}
+			}
+			return false
+		})
 	}
 }
 
-// is CIMDatatype checks if the given type string is a known CIM data type.
+// isPrimitiveType checks if the given type string is a known primitive type.
+func isPrimitiveType(typeStr string, cimSpec *CIMSpecification) bool {
+	if _, ok := cimSpec.PrimitiveTypes[typeStr]; ok {
+		return true
+	}
+	return false
+}
+
+// isCIMDatatype checks if the given type string is a known CIM data type.
 func isCIMDatatype(typeStr string, cimSpec *CIMSpecification) bool {
 	if _, ok := cimSpec.CIMDatatypes[typeStr]; ok {
 		return true
-	} else {
-		return false
 	}
+	return false
 }
 
 // isEnumType checks if the given type string is a known enumeration type.
@@ -341,7 +356,7 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 				attr.HasInverseRole = true
 				parts := strings.Split(attr.CIMInverseRole, ".")
 				if len(parts) == 2 {
-					attr.InverseRoleAttribute = parts[1]
+					attr.InverseRoleAttribute = capitalizedVariableName(parts[1])
 				}
 			}
 		}
@@ -371,67 +386,79 @@ func (cimSpec *CIMSpecification) setIsFixedAttributes() {
 }
 
 // setMissingNamespaces fills in missing namespaces for types and their attributes and enums using the base URI.
-// It also ensures that the "md" namespace is present in the CIMSpecification.
-// It stores the namespaces that are used in the UsedNamespaces map.
+// It stores the used namespaces in the ProfileNamespaces map, including "rdf", "md", and "cim" namespaces.
 func (cimSpec *CIMSpecification) setMissingNamespaces() {
 
+	usedNamespacesSet := make(map[string]bool)
 	for _, t := range cimSpec.Types {
-		if !strings.HasSuffix(t.Namespace, "#") {
-			t.Namespace += "#"
-		}
-
-		if t.Namespace == "" || t.Namespace == "#" {
-			t.Namespace = cimSpec.SpecificationNamespaces["base"]
-		}
+		t.Namespace = cimSpec.setMissingNamespace(t.Namespace)
+		usedNamespacesSet[t.Namespace] = true
 		for _, attr := range t.Attributes {
-			if !strings.HasSuffix(attr.Namespace, "#") {
-				attr.Namespace += "#"
-			}
-			if attr.Namespace == "" || attr.Namespace == "#" {
-				attr.Namespace = cimSpec.SpecificationNamespaces["base"]
-			}
+			attr.Namespace = cimSpec.setMissingNamespace(attr.Namespace)
+			usedNamespacesSet[attr.Namespace] = true
 		}
 	}
 	for _, e := range cimSpec.Enums {
-		if !strings.HasSuffix(e.Namespace, "#") {
-			e.Namespace += "#"
-		}
-		if e.Namespace == "" || e.Namespace == "#" {
-			e.Namespace = cimSpec.SpecificationNamespaces["base"]
+		e.Namespace = cimSpec.setMissingNamespace(e.Namespace)
+		usedNamespacesSet[e.Namespace] = true
+	}
+	sortedNamespaceUrls := make([]string, 0, len(usedNamespacesSet))
+	for url := range usedNamespacesSet {
+		sortedNamespaceUrls = append(sortedNamespaceUrls, url)
+	}
+	sort.Strings(sortedNamespaceUrls)
+
+	// store namespaces in map where value and key are reversed
+	revNamespaces := make(map[string]string)
+	namespaceKeys := make([]string, 0, len(cimSpec.SpecificationNamespaces))
+	for key := range cimSpec.SpecificationNamespaces {
+		if key != "base" {
+			namespaceKeys = append(namespaceKeys, key)
 		}
 	}
-
-	revNamespaces := make(map[string]string)
-	// store namespaces in map where value and key are reversed
-	for key, value := range cimSpec.SpecificationNamespaces {
-		if key != "base" {
+	sort.Strings(namespaceKeys)
+	for _, key := range namespaceKeys {
+		value := cimSpec.SpecificationNamespaces[key]
+		if _, ok := revNamespaces[value]; !ok {
 			revNamespaces[value] = key
 		}
 	}
 
+	// If a namespace url is unknown it will be added with key ns0, ns1, etc.
+	for _, url := range sortedNamespaceUrls {
+		if _, ok := revNamespaces[url]; !ok {
+			for idx := 0; ; idx++ {
+				ns := fmt.Sprintf("ns%d", idx)
+				if _, ok := cimSpec.SpecificationNamespaces[ns]; !ok {
+					cimSpec.SpecificationNamespaces[ns] = url
+					revNamespaces[url] = ns
+					break
+				} else if cimSpec.SpecificationNamespaces[ns] == url {
+					break
+				}
+			}
+		}
+	}
+
 	// fill UsedNamespaces map
-	for _, t := range cimSpec.Types {
-		if _, ok := revNamespaces[t.Namespace]; ok {
-			cimSpec.ProfileNamespaces[revNamespaces[t.Namespace]] = t.Namespace
+	for ns, url := range cimSpec.SpecificationNamespaces {
+		if ns == "rdf" || ns == "md" || ns == "cim" {
+			cimSpec.ProfileNamespaces[ns] = url
 		}
 	}
-	for _, e := range cimSpec.Enums {
-		if _, ok := revNamespaces[e.Namespace]; ok {
-			cimSpec.ProfileNamespaces[revNamespaces[e.Namespace]] = e.Namespace
-		}
+	for _, url := range sortedNamespaceUrls {
+		cimSpec.ProfileNamespaces[revNamespaces[url]] = url
 	}
+}
 
-	// add md namespace if not present
-	if _, ok := cimSpec.ProfileNamespaces["md"]; !ok {
-		cimSpec.SpecificationNamespaces["md"] = "http://iec.ch/TC57/61970-552/ModelDescription/1#" // NOSONAR
-		cimSpec.ProfileNamespaces["md"] = "http://iec.ch/TC57/61970-552/ModelDescription/1#"       // NOSONAR
+func (cimSpec *CIMSpecification) setMissingNamespace(namespace string) string {
+	if !strings.HasSuffix(namespace, "#") {
+		namespace += "#"
 	}
-
-	// add rdf namespace if not present
-	if _, ok := cimSpec.ProfileNamespaces["rdf"]; !ok {
-		cimSpec.SpecificationNamespaces["rdf"] = "http://www.w3.org/1999/02/22-rdf-syntax-ns#" // NOSONAR
-		cimSpec.ProfileNamespaces["rdf"] = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"       // NOSONAR
+	if namespace == "#" {
+		namespace = cimSpec.SpecificationNamespaces["base"]
 	}
+	return namespace
 }
 
 func (cimSpec *CIMSpecification) setProfilePriorities() {
@@ -472,15 +499,25 @@ func (cimSpec *CIMSpecification) setIsInverseRoleAttributeList() {
 func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) bool {
 	if a.CIMInverseRole != "" {
 		parts := strings.Split(a.CIMInverseRole, ".")
+		if len(parts) != 2 {
+			fmt.Printf("Warning: CIMInverseRole '%s' for attribute '%s' invalid\n", a.CIMInverseRole, a.Id)
+			return false
+		}
 		inverseType := parts[0]
 		inverseLabel := parts[1]
 
-		for _, inverseAttr := range cimSpec.Types[inverseType].Attributes {
-			if inverseAttr.Label == inverseLabel {
-				if inverseAttr.IsList {
-					return true
+		if t, ok := cimSpec.Types[inverseType]; ok {
+			for _, inverseAttr := range t.Attributes {
+				if inverseAttr.Label == inverseLabel {
+					if inverseAttr.IsList {
+						return true
+					}
 				}
 			}
+		} else {
+			fmt.Printf("Warning: inverseType '%s' not found for CIMInverseRole '%s' of attribute '%s'\n",
+				inverseType, a.CIMInverseRole, a.Id)
+			return false
 		}
 	}
 	return false
@@ -499,6 +536,26 @@ func (cimSpec *CIMSpecification) setVariableName() {
 			}
 		}
 	}
+}
+
+// setCapitalizedVariableName sets the name of the label used as variable name with upper case first character.
+// Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
+// CapitalizedVariableName is used as name part of getter/setter in Java, and as exported Go identifier.
+func (cimSpec *CIMSpecification) setCapitalizedVariableName() {
+	for _, t := range cimSpec.Types {
+		for _, attr := range t.Attributes {
+			attr.CapitalizedVariableName = capitalizedVariableName(attr.Label)
+		}
+	}
+}
+
+func capitalizedVariableName(label string) string {
+	if label == "Name" {
+		label = "_" + label
+	} else if len(label) > 0 {
+		label = strings.ToUpper(label[:1]) + label[1:]
+	}
+	return label
 }
 
 // setTableName name of the database table for a class name.

@@ -74,9 +74,9 @@ class RDFSEntry:
     def comment(self) -> str:
         if "rdfs:comment" in self.json_definition:
             comment = RDFSEntry._extract_text(self.json_definition["rdfs:comment"])
-            decoded = html.unescape(html.unescape(comment))
-            plain_text = re.sub(r"<[^ =>][^>]*>", "", decoded)
-            one_line = re.sub(r"\s+", " ", plain_text).strip()
+            decoded = html.unescape(comment)
+            plain_text = _strip_tags(decoded)
+            one_line = _strip_white_space(plain_text)
             return one_line.replace('"', "'").replace("–", "-")
         else:
             return ""
@@ -156,8 +156,10 @@ class RDFSEntry:
     # Extracts the text out of the dictionary after xmltodict, text is labeled by key '_'
     @staticmethod
     def _extract_text(object_dic) -> str:
-        if isinstance(object_dic, list):
-            return object_dic[0]["_"]
+        if isinstance(object_dic, list) and len(object_dic) > 0:
+            object_dic = object_dic[0]
+        if isinstance(object_dic, str):
+            return object_dic
         if isinstance(object_dic, dict):
             if "_" in object_dic.keys():
                 return object_dic["_"]
@@ -202,7 +204,6 @@ class CIMComponentDefinition:
         self.subclass_list: list[str] = []
         self.stereotype: str = rdfs_entry.stereotype()
         self.namespace: str = rdfs_entry.namespace()
-        _add_to_used_namespaces(self.namespace)
 
     def attributes(self) -> list[dict]:
         return self.attribute_list
@@ -279,15 +280,13 @@ def wrap_and_indent(text: str, width: int, indent: int) -> str:
 long_profile_names: dict[str, str]
 package_listed_by_short_name: dict[str, list[str]]
 all_namespaces: dict[str, str]
-used_namespaces: list[str]
 
 
 def init_globals() -> None:
-    global long_profile_names, package_listed_by_short_name, all_namespaces, used_namespaces
+    global long_profile_names, package_listed_by_short_name, all_namespaces
     long_profile_names = {}
     package_listed_by_short_name = {}
     all_namespaces = {"md": "http://iec.ch/TC57/61970-552/ModelDescription/1#"}  # NOSONAR
-    used_namespaces = []
 
 
 def _rdfs_entry_types(rdfs_entry: RDFSEntry, version: str) -> list[str]:
@@ -334,15 +333,9 @@ def _entry_types_version_2(rdfs_entry: RDFSEntry) -> list[str]:
 
 
 def _entry_types_version_3(rdfs_entry: RDFSEntry) -> list[str]:
-    entry_types: list[str] = []
-    if rdfs_entry.type() == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#ClassCategory":  # NOSONAR
-        entry_types.append("profile_name_v3")
     if rdfs_entry.about() == "Ontology":
-        entry_types.append("profile_iri_v3")
-    if rdfs_entry.keyword():
-        entry_types.append("short_profile_name_v3")
-
-    return entry_types
+        return ["profile_name_v3", "short_profile_name_v3", "profile_iri_v3"]
+    return []
 
 
 def _add_class(classes_map: dict[str, CIMComponentDefinition], rdfs_entry: RDFSEntry) -> None:
@@ -352,9 +345,10 @@ def _add_class(classes_map: dict[str, CIMComponentDefinition], rdfs_entry: RDFSE
     # Exclude DifferenceModel definitions
     if rdfs_entry.namespace() == all_namespaces.get("dm"):
         return
-    if rdfs_entry.label() in classes_map:
-        logger.error(f"Class {rdfs_entry.label()} already exists.")
-    classes_map[rdfs_entry.label()] = CIMComponentDefinition(rdfs_entry)
+    class_name = rdfs_entry.about()
+    if class_name in classes_map:
+        logger.error(f"Class {class_name} already exists.")
+    classes_map[class_name] = CIMComponentDefinition(rdfs_entry)
 
 
 def _add_profile_to_packages(profile_name: str, short_profile_name: str, profile_uri_list: list[str]) -> None:
@@ -397,7 +391,7 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
             if "profile_name_v2_4" in rdfs_entry_types:
                 profile_name = rdfs_entry.about()
             if "profile_name_v3" in rdfs_entry_types:
-                profile_name = rdfs_entry.label()
+                profile_name = rdfs_entry.namespace().removesuffix("#").removesuffix("-EU").rsplit("/", 1)[-1]
         if not short_profile_name:
             if "short_profile_name_v2_4" in rdfs_entry_types and rdfs_entry.is_fixed():
                 short_profile_name = rdfs_entry.is_fixed()
@@ -408,7 +402,7 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
         if "profile_iri_v3" in rdfs_entry_types:
             profile_uri_list.append(rdfs_entry.version_iri())
 
-    if not short_profile_name or short_profile_name == "FH" or short_profile_name == "DH":
+    if not short_profile_name or short_profile_name in ("FH", "DH", "DM"):
         return {}
 
     _add_profile_to_packages(profile_name, short_profile_name, profile_uri_list)
@@ -436,7 +430,9 @@ def _write_all_files(
     elem_dict: dict[str, CIMComponentDefinition], lang_pack: ModuleType, output_path: str, version: str
 ) -> None:
     # Setup called only once: make output directory, create base class, create profile class, etc.
-    lang_pack.setup(output_path, version, _get_profile_details(package_listed_by_short_name), _get_used_namespaces())
+    lang_pack.setup(
+        output_path, version, _get_profile_details(package_listed_by_short_name), _get_used_namespaces(elem_dict)
+    )
 
     recommended_class_profiles = _get_recommended_class_profiles(elem_dict)
 
@@ -829,7 +825,6 @@ def _is_attribute_with_inverse_list(attribute: dict, elem_dict: dict[str, CIMCom
 def _parse_namespaces(namespace_dict: dict) -> None:
     """Parse the namespaces of the rdf file and save these in the global dictionary all_namespaces.
 
-    If two rdf files contain the same namespace url with different keys only the first key is saved.
     If two rdf files contain the same namespace key with different urls the second url is saved with key ns0, ns1, etc.
 
     :param namespace_dict: Dictionary which contains the namespace urls with keys "$xmlns:<ns>".
@@ -839,37 +834,30 @@ def _parse_namespaces(namespace_dict: dict) -> None:
         if k.startswith("$xmlns:"):
             ns = k.split(":")[1]
             url = v if v.endswith("#") else v + "#"
-            if url not in all_namespaces.values():
-                if ns in all_namespaces:
-                    used = True
-                    idx = 0
-                    while used:
-                        ns = f"ns{idx}"
-                        if ns not in all_namespaces:
-                            used = False
-                        idx += 1
-                all_namespaces[ns] = url
+            used = ns in all_namespaces and all_namespaces[ns] != url
+            idx = 0
+            while used:
+                ns = f"ns{idx}"
+                used = ns in all_namespaces and all_namespaces[ns] != url
+                idx += 1
+            all_namespaces[ns] = url
 
 
-def _add_to_used_namespaces(namespace_url: str) -> None:
-    """Add a namespace url to the global list used_namespaces.
-
-    :param namespace_url: URL to add to used_namespaces.
-    """
-    global used_namespaces
-    if namespace_url != "#" and namespace_url not in used_namespaces:
-        used_namespaces.append(namespace_url)
-
-
-def _get_used_namespaces() -> dict[str, str]:
-    """Construct a dictionary with the namespaces of the global list used_namespaces using keys from all_namespaces.
+def _get_used_namespaces(classes_map: dict[str, CIMComponentDefinition]) -> dict[str, str]:
+    """Construct a dictionary with the namespaces of the classes using keys from all_namespaces.
 
     If a namespace url is not found in all_namespaces it will be added to all_namespaces with key ns0, ns1, etc.
 
     :return: Dictionary of used namespaces.
     """
     global all_namespaces
-    for url in used_namespaces:
+    used_namespace_urls: set[str] = set()
+    for class_infos in classes_map.values():
+        if not class_infos.is_a_primitive_class() and not class_infos.is_a_datatype_class():
+            used_namespace_urls.add(_get_namespace(class_infos.namespace))
+            for attr in class_infos.attributes():
+                used_namespace_urls.add(_get_namespace(attr["namespace"]))
+    for url in sorted(used_namespace_urls):
         if url not in all_namespaces.values():
             used = True
             idx = 0
@@ -880,9 +868,14 @@ def _get_used_namespaces() -> dict[str, str]:
                 idx += 1
             all_namespaces[ns] = url
     namespaces = {}
-    for ns, url in all_namespaces.items():
-        if ns in ("rdf", "md", "cim") or url in used_namespaces:
-            namespaces[ns] = url
+    for ns in all_namespaces:
+        if ns in ("rdf", "md", "cim"):
+            namespaces[ns] = all_namespaces[ns]
+    for url in used_namespace_urls:
+        for ns in sorted(all_namespaces):
+            if url == all_namespaces[ns]:
+                namespaces[ns] = url
+                break
     return namespaces
 
 
@@ -894,18 +887,22 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
     :return:            Is the attribute okay?
     """
     # Exclude ModelDescription and DifferenceModel definitions
-    if attribute["namespace"] in (all_namespaces.get("md"), all_namespaces.get("dm")):
+    if "namespace" not in attribute or attribute["namespace"] in (all_namespaces.get("md"), all_namespaces.get("dm")):
         return False
     about = attribute["about"]
     domain = attribute["domain"]
     label = attribute["label"]
-    if domain and classes_map.get(domain):
-        if about == domain + "." + label:
-            return True
+    attribute_class = _get_attribute_class(attribute)
+    if not domain or not classes_map.get(domain):
+        logger.error(f"Class '{domain}' for attribute '{about}' not found.")
+        return False
+    if not attribute_class or not classes_map.get(attribute_class):
+        logger.error(f"Class '{attribute_class}' as type of attribute '{about}' not found.")
+        return False
+    if about != domain + "." + label:
         logger.warning(f"Skip attribute '{about}' of domain '{domain}' because of wrong or missing class.")
         return False
-    logger.error(f"Class '{domain}' for attribute '{about}' not found.")
-    return False
+    return True
 
 
 def _check_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
@@ -1004,7 +1001,8 @@ def _check_merge_enum(class_name: str, enum: dict, new_enum: dict) -> None:
 
 
 _RDFS_COMMENT_REGEX = re.compile(r"(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)", flags=re.DOTALL)
-_HTML_TAG_REGEX = re.compile(r"<[^>]+>")
+_HTML_TAG_REGEX = re.compile(r"<[^ =>][^>]*>")
+_WHITESPACES_REGEX = re.compile(r"\s+")
 
 
 def _clean_comments(xml_text: str) -> str:
@@ -1014,6 +1012,24 @@ def _clean_comments(xml_text: str) -> str:
     :return:         String with cleaned comments.
     """
     return _RDFS_COMMENT_REGEX.sub(
-        lambda m: m.group(1) + _HTML_TAG_REGEX.sub("", m.group(2)) + m.group(3),
+        lambda m: m.group(1) + _strip_tags(m.group(2)) + m.group(3),
         xml_text,
     )
+
+
+def _strip_tags(xml_text: str) -> str:
+    """Remove HTML/XML formatting tags from xml text.
+
+    :param xml_text: String with HTML/XML tags.
+    :return:         String with HTML/XML tags removed.
+    """
+    return _HTML_TAG_REGEX.sub("", xml_text)
+
+
+def _strip_white_space(text: str) -> str:
+    """Replace runs of white space characters with one space.
+
+    :param text: String with white space characters.
+    :return:     One line string.
+    """
+    return _WHITESPACES_REGEX.sub(" ", text).strip()

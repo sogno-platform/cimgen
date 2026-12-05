@@ -14,24 +14,7 @@ import (
 	"sort"
 	"strings"
 	"text/template"
-
-	"golang.org/x/text/cases"
-	"golang.org/x/text/language"
 )
-
-func capitalFirstLetter(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-	return cases.Upper(language.English).String(s[:1]) + s[1:]
-}
-
-func Lower(s string) string {
-	if len(s) == 0 {
-		return s
-	}
-	return cases.Lower(language.English).String(s)
-}
 
 func createOutputDir(outputDir string) error {
 	if _, err := os.Stat(outputDir); os.IsNotExist(err) {
@@ -96,10 +79,8 @@ func wrapAndIndent(width, indent int, input string) string {
 
 func generateFile[T any](tmplFile string, outputFile string, outputDir string, input T) error {
 	funcMap := template.FuncMap{
-		"wrapAndIndent":      wrapAndIndent,
-		"capitalFirstLetter": capitalFirstLetter,
-		"lower":              Lower,
-		"add":                func(a, b int) int { return a + b },
+		"wrapAndIndent": wrapAndIndent,
+		"add":           func(a, b int) int { return a + b },
 		"getPythonTypes": func(cimSpec CIMSpecification) []string {
 			allTypes := []string{"Base"}
 			for _, t := range cimSpec.Types {
@@ -146,12 +127,9 @@ func generateFile[T any](tmplFile string, outputFile string, outputDir string, i
 
 func generateFiles[T any](tmplFile string, fileExt string, outputDir string, input map[string]T) error {
 	funcMap := template.FuncMap{
-		"wrapAndIndent":      wrapAndIndent,
-		"capitalFirstLetter": capitalFirstLetter,
-		"lower":              Lower,
-		"joinAttributesCpp":  joinAttributesCpp,
-		"add":                func(a, b int) int { return a + b },
-		"startsWith":         strings.HasPrefix,
+		"wrapAndIndent":     wrapAndIndent,
+		"joinAttributesCpp": joinAttributesCpp,
+		"add":               func(a, b int) int { return a + b },
 		"getProtoImports": func(cimType CIMType) []string {
 			imports := make(map[string]bool)
 			for _, attr := range cimType.Attributes {
