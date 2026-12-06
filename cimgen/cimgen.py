@@ -410,7 +410,19 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
     # Add attributes to corresponding class
     for attribute in attributes:
         if _check_attribute_for_class(classes_map, attribute):
-            classes_map[attribute["domain"]].add_attribute(attribute)
+            class_info = classes_map[attribute["domain"]]
+            for attr in class_info.attributes():
+                if attr["label"] == attribute["label"]:
+                    if attr["namespace"] == attribute["namespace"]:
+                        logger.warning(f"Attribute '{attr['label']}' already exists in class '{class_info.about}'.")
+                    else:
+                        logger.warning(
+                            f"Attribute '{attr['label']}' already exists in class '{class_info.about}'"
+                            + f" with different namespace: '{attribute['namespace']}' != '{attr['namespace']}'."
+                        )
+                    break
+            else:
+                class_info.add_attribute(attribute)
 
     # Add enum instances to corresponding class
     for instance in enum_instances:

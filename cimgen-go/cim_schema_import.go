@@ -562,6 +562,10 @@ func processOntology(classMap map[string]interface{}) CIMOntology {
 func assignAttributesToTypes(cimTypes map[string]*CIMType, attributes []*CIMAttribute) {
 	for _, attr := range attributes {
 		if v, ok := cimTypes[attr.RDFDomain]; ok {
+			if FindCIMAttributeByLabel(v.Attributes, attr.Label) != -1 {
+				fmt.Printf("Warning: Attribute '%s' already exists in '%s'\n", attr.Label, v.Id)
+				continue
+			}
 			attr.CIMCategories = v.CIMCategories
 			v.Attributes = append(v.Attributes, attr)
 		}
@@ -571,6 +575,10 @@ func assignAttributesToTypes(cimTypes map[string]*CIMType, attributes []*CIMAttr
 func assignAttributesToCIMDataTypes(t map[string]*CIMDatatype, attributes []*CIMAttribute) {
 	for _, attr := range attributes {
 		if v, ok := t[attr.RDFDomain]; ok {
+			if FindCIMAttributeByLabel(v.Attributes, attr.Label) != -1 {
+				fmt.Printf("Warning: Attribute '%s' already exists in '%s'\n", attr.Label, v.Id)
+				continue
+			}
 			v.Attributes = append(v.Attributes, attr)
 		}
 	}
@@ -631,7 +639,7 @@ func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
 			}
 
 			for _, attr := range types[k].Attributes {
-				if existingAttrIndex := FindCIMAttributeById(v.Attributes, attr.Id); existingAttrIndex != -1 {
+				if existingAttrIndex := FindCIMAttributeByLabel(v.Attributes, attr.Label); existingAttrIndex != -1 {
 					// If the attribute already exists, we can merge the attributes
 					existingAttr := v.Attributes[existingAttrIndex]
 					origin = attr.Origins[0]
@@ -654,10 +662,10 @@ func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
 	return typesMerged
 }
 
-// FindCIMAttributeById searches for a CIMAttribute with the given Id in a slice.
-func FindCIMAttributeById(attrs []*CIMAttribute, id string) int {
+// FindCIMAttributeByLabel searches for a CIMAttribute with the given Label in a slice.
+func FindCIMAttributeByLabel(attrs []*CIMAttribute, label string) int {
 	for i, attr := range attrs {
-		if attr.Id == id {
+		if attr.Label == label {
 			return i
 		}
 	}
@@ -712,7 +720,7 @@ func mergeCIMDatatypes(typesMerged, types map[string]*CIMDatatype) map[string]*C
 			}
 
 			for _, attr := range types[k].Attributes {
-				if existingAttrIndex := FindCIMAttributeById(v.Attributes, attr.Id); existingAttrIndex != -1 {
+				if existingAttrIndex := FindCIMAttributeByLabel(v.Attributes, attr.Label); existingAttrIndex != -1 {
 					// If the attribute already exists, we can merge the attributes
 					existingAttr := v.Attributes[existingAttrIndex]
 					origin = attr.Origins[0]
