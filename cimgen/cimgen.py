@@ -487,7 +487,7 @@ def _write_all_files(
                 _is_attribute_with_inverse_list(attribute, elem_dict)
             )
             attribute["attr_origin"] = _get_sorted_profile_keys(attribute["attr_origin"])
-            _check_inverse_role(attribute, elem_dict)
+            _check_inverse_role_used(attribute, elem_dict)
 
         class_details["attributes"].sort(key=lambda d: d["label"])
         _write_files(class_details, output_path)
@@ -667,6 +667,9 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
 
     # merge classes from different profiles into one class and track origin of the classes and their attributes
     class_dict_with_origins = _merge_profiles_and_classes(profiles_array)
+
+    # Flter out attributes with invalid inverse roles
+    _check_inverse_roles(class_dict_with_origins)
 
     # recursively add the superclasses of superclasses and the subclasses of subclasses
     _add_superclasses_of_superclasses(class_dict_with_origins)
@@ -900,12 +903,67 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
         logger.error(f"Class '{attribute_class}' as type of attribute '{about}' not found.")
         return False
     if about != domain + "." + label:
-        logger.warning(f"Skip attribute '{about}' of domain '{domain}' because of wrong or missing class.")
+        logger.error(f"Skip attribute '{about}' of domain '{domain}' because of wrong or missing class.")
         return False
     return True
 
 
-def _check_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
+def _check_inverse_roles(class_dict: dict[str, CIMComponentDefinition]) -> None:
+    """Flter out attributes with invalid inverse roles.
+
+    :param class_dict:  Dictionary with all class definitions.
+    """
+    while True:
+        deleted = False
+        for class_info in class_dict.values():
+            orig_len = len(class_info.attribute_list)
+            class_info.attribute_list = [
+                attr for attr in class_info.attribute_list if _check_inverse_inverse_role(attr, class_dict)
+            ]
+            if len(class_info.attribute_list) < orig_len:
+                deleted = True
+        if not deleted:
+            break
+
+
+def _check_inverse_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
+    """Check if the inverse role of an attribute and its reciprocal inverse role are valid.
+
+    :param attribute: Dictionary with information about an attribute of a class.
+    :param elem_dict: Information about all classes.
+    :return:          Is the inverse role of the inverse role okay?
+    """
+    about = attribute["about"]
+    if "inverse_role" in attribute:
+        inverse_role = attribute["inverse_role"]
+        inverse_class, inverse_label = inverse_role.split(".")
+        if inverse_class not in elem_dict:
+            logger.error(f"Class '{inverse_class}' for inverse role '{inverse_role}' not found.")
+            return False
+        for inverse_attribute in elem_dict[inverse_class].attributes():
+            if inverse_attribute["label"] == inverse_label:
+                inverse_inverse_role = inverse_attribute.get("inverse_role", "")
+                if inverse_inverse_role != about:
+                    logger.error(
+                        f"Wrong inverse role of inverse role for attribute '{about}': '{inverse_inverse_role}'."
+                    )
+                    return False
+                attribute_class = _get_attribute_class(inverse_attribute)
+                if attribute_class != about.split(".")[0]:
+                    logger.error(
+                        f"Wrong type '{attribute_class}' of inverse role of inverse role for attribute '{about}'."
+                    )
+                    return False
+                return True
+        else:
+            logger.error(
+                f"Attribute '{inverse_label}' in class '{inverse_class}' not found for inverse role '{inverse_role}'."
+            )
+            return False
+    return True
+
+
+def _check_inverse_role_used(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
     """Check if exactly one side of attribute and inverse role is used.
 
     :param attribute: Dictionary with information about an attribute of a class.
@@ -924,12 +982,6 @@ def _check_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefini
                     ok = False
                 elif not attribute["is_used"] and not inverse_attribute["is_used"]:
                     logger.error(f"No side used for attribute '{about}' with inverse role '{inverse_role}'.")
-                    ok = False
-                inverse_inverse_role = inverse_attribute.get("inverse_role", "")
-                if inverse_inverse_role != about:
-                    logger.error(
-                        f"Wrong inverse role of inverse role for attribute '{about}': '{inverse_inverse_role}'."
-                    )
                     ok = False
     elif not attribute["is_used"]:
         logger.error(f"Attribute '{about}' not used, but has no inverse role.")
