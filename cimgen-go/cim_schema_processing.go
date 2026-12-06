@@ -15,6 +15,7 @@ import (
 func (cimSpec *CIMSpecification) postprocess() {
 	cimSpec.determineDataTypes()
 	cimSpec.checkDataTypes()
+	cimSpec.checkInverseRoles()
 	cimSpec.addOriginsOfAttributes()
 	cimSpec.setProfilePriorities()
 
@@ -165,13 +166,71 @@ func (cimSpec *CIMSpecification) checkDataTypes() {
 		t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
 			if attr.IsClass || attr.IsList {
 				if _, ok := cimSpec.Types[attr.DataType]; !ok {
-					fmt.Printf("Warning: Class '{%s}' as type of attribute '{%s}' not found.\n", attr.DataType, attr.Id)
+					fmt.Printf("Error: Class '%s' as type of attribute '%s' not found.\n", attr.DataType, attr.Id)
 					return true // delete attribute because of not existing datatype
 				}
 			}
 			return false
 		})
 	}
+}
+
+// checkInverseRoles filters out attributes with invalid inverse roles.
+func (cimSpec *CIMSpecification) checkInverseRoles() {
+	for {
+		deleted := false
+		for _, t := range cimSpec.Types {
+			origLen := len(t.Attributes)
+			t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
+				return !cimSpec.checkInverseInverseRole(attr)
+			})
+			if len(t.Attributes) < origLen {
+				deleted = true
+			}
+		}
+		if !deleted {
+			break
+		}
+	}
+}
+
+// checkInverseInverseRole checks if the inverse role of an attribute and its reciprocal inverse role are valid.
+func (cimSpec *CIMSpecification) checkInverseInverseRole(attr *CIMAttribute) bool {
+	if attr.CIMInverseRole == "" {
+		return true
+	}
+	parts := strings.Split(attr.CIMInverseRole, ".")
+	if len(parts) != 2 {
+		fmt.Printf("Error: CIMInverseRole '%s' for attribute '%s' invalid\n", attr.CIMInverseRole, attr.Id)
+		return false
+	}
+	inverseClass := parts[0]
+	inverseLabel := parts[1]
+
+	targetType, ok := cimSpec.Types[inverseClass]
+	if !ok {
+		fmt.Printf("Error: Class '%s' for inverse role '%s' not found.\n", inverseClass, attr.CIMInverseRole)
+		return false
+	}
+
+	for _, inverseAttr := range targetType.Attributes {
+		if inverseAttr.Label == inverseLabel {
+			if inverseAttr.CIMInverseRole != attr.Id {
+				fmt.Printf("Error: Wrong inverse role of inverse role for attribute '%s': '%s'.\n",
+					attr.Id, inverseAttr.CIMInverseRole)
+				return false
+			}
+			if inverseAttr.DataType != strings.Split(attr.Id, ".")[0] {
+				fmt.Printf("Error: Wrong type '%s' of inverse role of inverse role for attribute '%s'.\n",
+					inverseAttr.DataType, attr.Id)
+				return false
+			}
+			return true
+		}
+	}
+	fmt.Printf("Error: Attribute '%s' in class '%s' not found for inverse role '%s'.\n",
+		inverseLabel, inverseClass, attr.CIMInverseRole)
+	return false
 }
 
 // isPrimitiveType checks if the given type string is a known primitive type.
