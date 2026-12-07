@@ -149,17 +149,15 @@ func (cimSpec *CIMSpecification) setLangTypesPython() {
 
 func MapDatatypePython(t string) string {
 	switch t {
-	case DataTypeString, DataTypeDateTime, DataTypeDate:
-		return "str"
+	case DataTypeObject:
+		return "Optional[str]"
 	case DataTypeInteger:
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
 	case DataTypeFloat, DateTypeDecimal:
 		return "float"
-	case DataTypeObject:
-		return "Optional[str]"
-	default:
+	default: // primitive string attribute
 		return "str"
 	}
 }
@@ -188,18 +186,16 @@ func setDefaultValuePython(attr *CIMAttribute) {
 
 func MapDefaultValuePython(t string) string {
 	switch t {
-	case DataTypeString, DataTypeDateTime, DataTypeDate, DataTypeMonthDay, DataTypeDuration:
-		return "\"\""
+	case DataTypeObject:
+		return "None"
 	case DataTypeInteger:
 		return "0"
 	case DataTypeBoolean:
 		return "False"
 	case DataTypeFloat, DateTypeDecimal:
 		return "0.0"
-	case DataTypeObject:
-		return "None"
-	default:
-		return "None"
+	default: // primitive string attribute
+		return "\"\""
 	}
 }
 

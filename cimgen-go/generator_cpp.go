@@ -113,17 +113,15 @@ func (cimSpec *CIMSpecification) setLangTypesCpp() {
 
 func MapDatatypeCpp(t string) string {
 	switch t {
-	case DataTypeString, DataTypeDateTime, DataTypeDate, DataTypeMonthDay, DataTypeDuration:
-		return "std::string"
+	case DataTypeObject:
+		return "Class*"
 	case DataTypeInteger:
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
 	case DataTypeFloat, DateTypeDecimal:
 		return "double"
-	case DataTypeObject:
-		return "Class*"
-	default:
+	default: // primitive string attribute
 		return "std::string"
 	}
 }
@@ -134,6 +132,8 @@ func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.DefaultValue = "{}" // Set default value for list attributes
+			} else if attr.IsClass {
+				attr.DefaultValue = "nullptr" // Set default value for class attributes
 			} else if attr.IsEnumValue {
 				attr.DefaultValue = "0" // Set default value for enum attributes
 			} else {
@@ -145,17 +145,15 @@ func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
 
 func MapDefaultValueCpp(t string) string {
 	switch t {
-	case DataTypeString, DataTypeDateTime, DataTypeDate, DataTypeMonthDay, DataTypeDuration:
-		return "\"\""
+	case DataTypeObject:
+		return "nullptr"
 	case DataTypeInteger:
 		return "0"
 	case DataTypeBoolean:
 		return "false"
 	case DataTypeFloat, DateTypeDecimal:
 		return "0.0"
-	case DataTypeObject:
-		return "nullptr"
-	default:
-		return "nullptr"
+	default: // primitive string attribute
+		return "\"\""
 	}
 }

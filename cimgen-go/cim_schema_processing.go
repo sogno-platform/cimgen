@@ -73,6 +73,9 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 					t.PrimitiveType = attr.CIMDataType
 				}
 				attr.DataType = attr.CIMDataType
+			} else if isEnumType(attr.RDFRange, cimSpec) {
+				attr.IsEnumValue = true
+				attr.DataType = attr.RDFRange
 			} else {
 				attr.DataType = attr.RDFRange
 			}

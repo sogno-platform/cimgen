@@ -21,15 +21,11 @@ import (
 
 // enum to determine primitve types
 const (
-	DataTypeString   = "String"
-	DataTypeInteger  = "Integer"
-	DataTypeBoolean  = "Boolean"
-	DataTypeFloat    = "Float"
-	DataTypeDate     = "Date"
-	DataTypeDateTime = "DateTime"
-	DateTypeDecimal  = "Decimal"
-	DataTypeMonthDay = "MonthDay"
-	DataTypeDuration = "Duration"
+	DataTypeString  = "String"
+	DataTypeInteger = "Integer"
+	DataTypeBoolean = "Boolean"
+	DataTypeFloat   = "Float"
+	DateTypeDecimal = "Decimal"
 )
 
 // enum for general data types

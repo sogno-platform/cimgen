@@ -57,17 +57,13 @@ func (cimSpec *CIMSpecification) setLangTypesGo() {
 
 func MapDataTypeGo(s string) string {
 	switch s {
-	case DataTypeString:
-		return "string"
 	case DataTypeBoolean:
 		return "bool"
 	case DataTypeInteger:
 		return "int"
 	case DataTypeFloat, DateTypeDecimal:
 		return "float64"
-	case DataTypeDateTime:
-		return "string"
-	default:
+	default: // primitive string attribute
 		return "string"
 	}
 }

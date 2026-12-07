@@ -52,6 +52,8 @@ func (cimSpec *CIMSpecification) setLangTypesProto() {
 		for _, attr := range t.Attributes {
 			if attr.UseIDReference {
 				attr.LangType = "string"
+			} else if attr.IsList || attr.IsClass || attr.IsEnumValue {
+				attr.LangType = attr.DataType
 			} else {
 				attr.LangType = MapDataTypeProto(attr.DataType, cimSpec)
 			}
@@ -69,27 +71,13 @@ func (cimSpec *CIMSpecification) setLangTypesProto() {
 
 func MapDataTypeProto(s string, cimSpec *CIMSpecification) string {
 	switch s {
-	case DataTypeString, DataTypeDateTime, DataTypeDate, DataTypeMonthDay, DataTypeDuration:
-		return "string"
 	case DataTypeBoolean:
 		return "bool"
 	case DataTypeInteger:
 		return "int64"
 	case DataTypeFloat, DateTypeDecimal:
 		return "double"
-	default:
-		// if s is a CIMDatatype, return the primitive type
-		if _, ok := cimSpec.CIMDatatypes[s]; ok {
-			return MapDataTypeProto(cimSpec.CIMDatatypes[s].PrimitiveType, cimSpec)
-		}
-		// if s is an enum, return the enum name
-		if _, ok := cimSpec.Enums[s]; ok {
-			return s
-		}
-		// if s is a class, return the class name
-		if _, ok := cimSpec.Types[s]; ok {
-			return s
-		}
-		return s
+	default: // primitive string attribute
+		return "string"
 	}
 }
