@@ -6,6 +6,7 @@ package cimgen
 
 import (
 	"fmt"
+	"log/slog"
 	"slices"
 	"sort"
 	"strings"
@@ -166,7 +167,7 @@ func (cimSpec *CIMSpecification) checkDataTypes() {
 		t.Attributes = slices.DeleteFunc(t.Attributes, func(attr *CIMAttribute) bool {
 			if attr.IsClass || attr.IsList {
 				if _, ok := cimSpec.Types[attr.DataType]; !ok {
-					fmt.Printf("Error: Class '%s' as type of attribute '%s' not found.\n", attr.DataType, attr.Id)
+					slog.Error("Class as type of attribute not found", "class", attr.DataType, "attribute", attr.Id)
 					return true // delete attribute because of not existing datatype
 				}
 			}
@@ -201,7 +202,7 @@ func (cimSpec *CIMSpecification) checkInverseInverseRole(attr *CIMAttribute) boo
 	}
 	parts := strings.Split(attr.CIMInverseRole, ".")
 	if len(parts) != 2 {
-		fmt.Printf("Error: CIMInverseRole '%s' for attribute '%s' invalid\n", attr.CIMInverseRole, attr.Id)
+		slog.Error("CIMInverseRole for attribute invalid", "inverseRole", attr.CIMInverseRole, "attribute", attr.Id)
 		return false
 	}
 	inverseClass := parts[0]
@@ -209,27 +210,27 @@ func (cimSpec *CIMSpecification) checkInverseInverseRole(attr *CIMAttribute) boo
 
 	targetType, ok := cimSpec.Types[inverseClass]
 	if !ok {
-		fmt.Printf("Error: Class '%s' for inverse role '%s' not found.\n", inverseClass, attr.CIMInverseRole)
+		slog.Error("Class for inverse role not found", "class", inverseClass, "inverseRole", attr.CIMInverseRole)
 		return false
 	}
 
 	for _, inverseAttr := range targetType.Attributes {
 		if inverseAttr.Label == inverseLabel {
 			if inverseAttr.CIMInverseRole != attr.Id {
-				fmt.Printf("Error: Wrong inverse role of inverse role for attribute '%s': '%s'.\n",
-					attr.Id, inverseAttr.CIMInverseRole)
+				slog.Error("Wrong inverse role of inverse role",
+					"attribute", attr.Id, "inverseRole", inverseAttr.CIMInverseRole)
 				return false
 			}
 			if inverseAttr.DataType != strings.Split(attr.Id, ".")[0] {
-				fmt.Printf("Error: Wrong type '%s' of inverse role of inverse role for attribute '%s'.\n",
-					inverseAttr.DataType, attr.Id)
+				slog.Error("Wrong type of inverse role of inverse role",
+					"dataType", inverseAttr.DataType, "attribute", attr.Id)
 				return false
 			}
 			return true
 		}
 	}
-	fmt.Printf("Error: Attribute '%s' in class '%s' not found for inverse role '%s'.\n",
-		inverseLabel, inverseClass, attr.CIMInverseRole)
+	slog.Error("Attribute in class not found for inverse role",
+		"attribute", inverseLabel, "class", inverseClass, "inverseRole", attr.CIMInverseRole)
 	return false
 }
 
@@ -559,7 +560,7 @@ func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) boo
 	if a.CIMInverseRole != "" {
 		parts := strings.Split(a.CIMInverseRole, ".")
 		if len(parts) != 2 {
-			fmt.Printf("Warning: CIMInverseRole '%s' for attribute '%s' invalid\n", a.CIMInverseRole, a.Id)
+			slog.Warn("CIMInverseRole for attribute invalid", "inverseRole", a.CIMInverseRole, "attribute", a.Id)
 			return false
 		}
 		inverseType := parts[0]
@@ -574,8 +575,8 @@ func (cimSpec *CIMSpecification) isAttributeWithInverseList(a *CIMAttribute) boo
 				}
 			}
 		} else {
-			fmt.Printf("Warning: inverseType '%s' not found for CIMInverseRole '%s' of attribute '%s'\n",
-				inverseType, a.CIMInverseRole, a.Id)
+			slog.Warn("inverseType not found for CIMInverseRole",
+				"inverseType", inverseType, "inverseRole", a.CIMInverseRole, "attribute", a.Id)
 			return false
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -406,7 +407,7 @@ func processClass(classMap map[string]interface{}) CIMType {
 	id := extractURIEnd(extractValue(classMap, "@rdf:about"))
 	label := extractText(classMap, "rdfs:label")
 	if id != label {
-		fmt.Printf("Warning: CIMType Id '%s' and Label '%s' do not match\n", id, label)
+		slog.Warn("CIMType Id and Label do not match", "id", id, "label", label)
 	}
 	return CIMType{
 		Id:            id, // same as Label
@@ -425,7 +426,7 @@ func processPrimitives(classMap map[string]interface{}) CIMPrimitive {
 	id := extractURIEnd(extractValue(classMap, "@rdf:about"))
 	label := extractText(classMap, "rdfs:label")
 	if id != label {
-		fmt.Printf("Warning: CIMPrimitive Id '%s' and Label '%s' do not match\n", id, label)
+		slog.Warn("CIMPrimitive Id and Label do not match", "id", id, "label", label)
 	}
 	return CIMPrimitive{
 		Id:            id, // same as Label
@@ -441,7 +442,7 @@ func processCIMDatatypes(classMap map[string]interface{}) CIMDatatype {
 	id := extractURIEnd(extractValue(classMap, "@rdf:about"))
 	label := extractText(classMap, "rdfs:label")
 	if id != label {
-		fmt.Printf("Warning: CIMDatatype Id '%s' and Label '%s' do not match\n", id, label)
+		slog.Warn("CIMDatatype Id and Label do not match", "id", id, "label", label)
 	}
 	return CIMDatatype{
 		Id:            id, // same as Label
@@ -510,7 +511,7 @@ func processEnum(classMap map[string]interface{}) CIMEnum {
 	id := extractURIEnd(extractValue(classMap, "@rdf:about"))
 	label := extractText(classMap, "rdfs:label")
 	if id != label {
-		fmt.Printf("Warning: CIMEnum Id '%s' and Label '%s' do not match\n", id, label)
+		slog.Warn("CIMEnum Id and Label do not match", "id", id, "label", label)
 	}
 	return CIMEnum{
 		Id:            id,
@@ -557,7 +558,7 @@ func assignAttributesToTypes(cimTypes map[string]*CIMType, attributes []*CIMAttr
 	for _, attr := range attributes {
 		if v, ok := cimTypes[attr.RDFDomain]; ok {
 			if FindCIMAttributeByLabel(v.Attributes, attr.Label) != -1 {
-				fmt.Printf("Warning: Attribute '%s' already exists in '%s'\n", attr.Label, v.Id)
+				slog.Warn("Attribute already exists in type", "attribute", attr.Label, "type", v.Id)
 				continue
 			}
 			attr.CIMCategories = v.CIMCategories
@@ -570,7 +571,7 @@ func assignAttributesToCIMDataTypes(t map[string]*CIMDatatype, attributes []*CIM
 	for _, attr := range attributes {
 		if v, ok := t[attr.RDFDomain]; ok {
 			if FindCIMAttributeByLabel(v.Attributes, attr.Label) != -1 {
-				fmt.Printf("Warning: Attribute '%s' already exists in '%s'\n", attr.Label, v.Id)
+				slog.Warn("Attribute already exists in datatype", "attribute", attr.Label, "datatype", v.Id)
 				continue
 			}
 			v.Attributes = append(v.Attributes, attr)
