@@ -791,7 +791,7 @@ def _get_attribute_type(attribute: dict, class_infos: CIMComponentDefinition) ->
         attribute_type = "primitive"
     elif class_infos.is_an_enum_class():
         attribute_type = "enum"
-    elif attribute.get("multiplicity") in ("M:0..n", "M:0..2", "M:1..n", "M:2..n"):
+    elif _is_list_attribute(attribute.get("multiplicity")):
         attribute_type = "list"
     return attribute_type
 
@@ -1067,6 +1067,7 @@ def _check_merge_enum(class_name: str, enum: dict, new_enum: dict) -> None:
 _RDFS_COMMENT_REGEX = re.compile(r"(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)", flags=re.DOTALL)
 _HTML_TAG_REGEX = re.compile(r"<[^ =>][^>]*>")
 _WHITESPACES_REGEX = re.compile(r"\s+")
+_MULTIPLICITY_LIST_REGEX = re.compile(r"^M:.\.\.[^01]$")
 
 
 def _clean_comments(xml_text: str) -> str:
@@ -1097,3 +1098,14 @@ def _strip_white_space(text: str) -> str:
     :return:     One line string.
     """
     return _WHITESPACES_REGEX.sub(" ", text).strip()
+
+
+def _is_list_attribute(multiplicity: str | None) -> bool:
+    """Check if the multiplicity represents a list.
+
+    :param multiplicity: Multiplicity string, e.g. 'M:0..n', 'M:1..2'.
+    :return:             True if multiplicity defines a list, False otherwise.
+    """
+    if not multiplicity:
+        return False
+    return bool(_MULTIPLICITY_LIST_REGEX.match(multiplicity))

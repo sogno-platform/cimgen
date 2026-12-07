@@ -460,6 +460,7 @@ func processProperty(classMap map[string]interface{}) (CIMAttribute, error) {
 		return CIMAttribute{}, fmt.Errorf("Attribute without namespace: %s", about)
 	}
 	associationUsed := strings.ToLower(extractStringOrResource(classMap["cims:AssociationUsed"]))
+	multiplicity := extractURIEnd(extractResource(classMap, "cims:multiplicity"))
 	return CIMAttribute{
 		Id:                 extractURIEnd(about),
 		Namespace:          extractURIPath(about),
@@ -473,17 +474,10 @@ func processProperty(classMap map[string]interface{}) (CIMAttribute, error) {
 		CIMAssociationUsed: associationUsed,
 		IsAssociationUsed:  isAssociationUsed(associationUsed),
 		CIMInverseRole:     extractURIEnd(extractResource(classMap, "cims:inverseRoleName")),
-		CIMMultiplicity:    extractResource(classMap, "cims:multiplicity"),
-		IsList:             isListAttribute(extractResource(classMap, "cims:multiplicity")),
+		CIMMultiplicity:    multiplicity,
+		IsList:             isListAttribute(multiplicity),
 		CIMIsFixed:         extractText(classMap, "cims:isFixed"),
 	}, nil
-}
-
-func isListAttribute(multiplicity string) bool {
-	return multiplicity == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#M:0..n" || // NOSONAR
-		multiplicity == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#M:1..n" || // NOSONAR
-		multiplicity == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#M:2..n" || // NOSONAR
-		multiplicity == "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#M:0..2" // NOSONAR
 }
 
 func isAssociationUsed(associationUsed string) bool {

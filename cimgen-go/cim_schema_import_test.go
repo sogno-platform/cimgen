@@ -12,11 +12,11 @@ import (
 )
 
 func TestSchemaImportCGMES2(t *testing.T) {
-	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "88dcbf756688f47ff996caadbec4f1ae9687a73930f79687240e98214a560c3c")
+	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "58c0123961271297a45bf93241741f1f02c0dd11580a79818d19b8203bccf18c")
 }
 
 func TestSchemaImportCGMES3(t *testing.T) {
-	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "c3dc41c98ae4038e39ec52d302c3d07f77bbc8184bee3a6e95e3e724ae992c8c")
+	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "b8d76a09a30f1db8d3c7200ad290e14da2d740022873fef1823213da71c72663")
 }
 
 func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expectedHash string) {

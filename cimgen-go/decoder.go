@@ -232,8 +232,9 @@ func setAttributes(n *node, tok *xml.StartElement, attrPrefix string) {
 }
 
 var (
-	rdfsCommentRegex = regexp.MustCompile(`(?s)(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)`)
-	htmlTagRegex     = regexp.MustCompile(`<[^ =>][^>]*>`)
+	rdfsCommentRegex      = regexp.MustCompile(`(?s)(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)`)
+	htmlTagRegex          = regexp.MustCompile(`<[^ =>][^>]*>`)
+	multiplicityListRegex = regexp.MustCompile(`M:.\.\.[^01]$`)
 )
 
 // cleanComments removes HTML/XML formatting tags from rdfs:comment elements
@@ -262,4 +263,9 @@ func stripTags(xmlBytes []byte) []byte {
 // stripTagsString removes HTML/XML formatting tags from xml text.
 func stripTagsString(xmlText string) string {
 	return htmlTagRegex.ReplaceAllString(xmlText, "")
+}
+
+// isListAttribute check if the multiplicity represents a list.
+func isListAttribute(multiplicity string) bool {
+	return multiplicityListRegex.MatchString(multiplicity)
 }
