@@ -611,7 +611,7 @@ func (cimSpec *CIMSpecification) setCapitalizedVariableName() {
 
 func capitalizedVariableName(label string) string {
 	if label == "Name" {
-		label = "_" + label
+		label += "_"
 	} else if len(label) > 0 {
 		label = strings.ToUpper(label[:1]) + label[1:]
 	}
