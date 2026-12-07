@@ -166,7 +166,7 @@ def _get_attribute_class_includes(attributes: list[dict]) -> list[str]:
     for attribute in attributes:
         if _attribute_is_primitive_or_datatype_or_enum(attribute):
             class_set.add(attribute["attribute_class"])
-    return list(sorted(class_set))
+    return sorted(class_set)
 
 
 def _get_attribute_class_declarations(attributes: list[dict]) -> list[str]:
@@ -174,7 +174,7 @@ def _get_attribute_class_declarations(attributes: list[dict]) -> list[str]:
     for attribute in attributes:
         if not _attribute_is_primitive_or_datatype_or_enum(attribute):
             class_set.add(attribute["attribute_class"])
-    return list(sorted(class_set))
+    return sorted(class_set)
 
 
 def _default_value(attribute: dict) -> str:

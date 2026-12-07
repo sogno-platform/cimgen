@@ -967,11 +967,10 @@ def _check_inverse_inverse_role(attribute: dict, elem_dict: dict[str, CIMCompone
                     )
                     return False
                 return True
-        else:
-            logger.error(
-                f"Attribute '{inverse_label}' in class '{inverse_class}' not found for inverse role '{inverse_role}'."
-            )
-            return False
+        logger.error(
+            f"Attribute '{inverse_label}' in class '{inverse_class}' not found for inverse role '{inverse_role}'."
+        )
+        return False
     return True
 
 

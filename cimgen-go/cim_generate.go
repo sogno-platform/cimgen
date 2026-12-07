@@ -77,7 +77,7 @@ func wrapAndIndent(width, indent int, input string) string {
 	return buf.String()
 }
 
-func generateFile[T any](tmplFile string, outputFile string, outputDir string, input T) error {
+func generateFile[T any](tmplFile, outputFile, outputDir string, input T) error {
 	funcMap := template.FuncMap{
 		"wrapAndIndent": wrapAndIndent,
 		"add":           func(a, b int) int { return a + b },
@@ -125,7 +125,7 @@ func generateFile[T any](tmplFile string, outputFile string, outputDir string, i
 	return nil
 }
 
-func generateFiles[T any](tmplFile string, fileExt string, outputDir string, input map[string]T) error {
+func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]T) error {
 	funcMap := template.FuncMap{
 		"wrapAndIndent":     wrapAndIndent,
 		"joinAttributesCpp": joinAttributesCpp,

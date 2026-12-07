@@ -97,7 +97,7 @@ func main() {
 	}
 }
 
-func run(schemaPattern, language, cgmesVersion string, outputDir string) error {
+func run(schemaPattern, language, cgmesVersion, outputDir string) error {
 	slog.Info("Generate code", "language", language, "schemaPattern", schemaPattern)
 
 	// create and populate specification
