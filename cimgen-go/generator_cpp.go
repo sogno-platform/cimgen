@@ -62,13 +62,11 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 	if err := generateFile("cpp_iec61970", "IEC61970.hpp", outputDir, spec); err != nil {
 		return err
 	}
-	for _, dt := range spec.CIMDatatypes {
-		if err := generateFile("cpp_float_header", dt.Id+".hpp", outputDir, dt); err != nil {
-			return err
-		}
-		if err := generateFile("cpp_float_object", dt.Id+".cpp", outputDir, dt); err != nil {
-			return err
-		}
+	if err := generateFiles("cpp_float_header", ".hpp", outputDir, spec.CIMDatatypes); err != nil {
+		return err
+	}
+	if err := generateFiles("cpp_float_object", ".cpp", outputDir, spec.CIMDatatypes); err != nil {
+		return err
 	}
 	for _, pt := range spec.PrimitiveTypes {
 		if pt.Id == DataTypeFloat || pt.Id == DataTypeDecimal {
