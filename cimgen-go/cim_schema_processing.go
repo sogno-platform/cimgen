@@ -411,7 +411,8 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 				attr.HasInverseRole = true
 				parts := strings.Split(attr.CIMInverseRole, ".")
 				if len(parts) == 2 {
-					attr.InverseRoleAttribute = capitalizedVariableName(parts[1])
+					attr.InverseRoleAttribute = parts[1]
+					attr.CapitalizedInverseRole = capitalizedVariableName(attr.InverseRoleAttribute)
 				}
 			}
 		}

@@ -50,6 +50,7 @@ type CIMAttribute struct {
 	CIMInverseRole             string   // from RDF schema
 	HasInverseRole             bool     // derived
 	InverseRoleAttribute       string   // derived
+	CapitalizedInverseRole     string   // derived
 	IsInverseRoleAttributeList bool     // derived
 	CIMStereotype              string   // from RDF schema
 	RDFRange                   string   // from RDF schema
