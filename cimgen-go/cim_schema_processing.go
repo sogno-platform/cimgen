@@ -87,11 +87,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 		for _, attr := range t.Attributes {
 			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
-				if attr.CIMDataType == DataTypeDecimal {
-					attr.DataType = DataTypeFloat
-				} else {
-					attr.DataType = attr.CIMDataType
-				}
+				attr.DataType = attr.CIMDataType
 				attr.IsList = false // TODO list of primitives currently not supported
 			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.CIMDataType, cimSpec) {
 				attr.IsCIMDatatype = true
