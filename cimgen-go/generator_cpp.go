@@ -71,14 +71,14 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 		}
 	}
 	for _, pt := range spec.PrimitiveTypes {
-		if pt.Id == "Float" || pt.Id == "Decimal" {
+		if pt.Id == DataTypeFloat || pt.Id == DataTypeDecimal {
 			if err := generateFile("cpp_float_header", pt.Id+".hpp", outputDir, pt); err != nil {
 				return err
 			}
 			if err := generateFile("cpp_float_object", pt.Id+".cpp", outputDir, pt); err != nil {
 				return err
 			}
-		} else if pt.Id != "Boolean" && pt.Id != "Integer" {
+		} else if pt.Id != DataTypeBoolean && pt.Id != DataTypeInteger {
 			if err := generateFile("cpp_string_header", pt.Id+".hpp", outputDir, pt); err != nil {
 				return err
 			}

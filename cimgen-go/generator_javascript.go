@@ -27,7 +27,7 @@ func (spec *CIMSpecification) GenerateJavaScript(outputDir string) error {
 	}
 	primitiveTypes := make(map[string]*CIMPrimitive, len(spec.PrimitiveTypes))
 	for k, t := range spec.PrimitiveTypes {
-		if t.Id != "String" {
+		if t.Id != DataTypeString {
 			primitiveTypes[k] = t
 		}
 	}

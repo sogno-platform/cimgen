@@ -111,15 +111,11 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	// finally, set DataType for PrimitiveTypes
 	for _, t := range cimSpec.PrimitiveTypes {
 		switch t.Id {
-		case DataTypeString:
-			t.DataType = DataTypeString
 		case DataTypeInteger:
 			t.DataType = DataTypeInteger
 		case DataTypeBoolean:
 			t.DataType = DataTypeBoolean
-		case DataTypeFloat:
-			t.DataType = DataTypeFloat
-		case DataTypeDecimal:
+		case DataTypeFloat, DataTypeDecimal:
 			t.DataType = DataTypeFloat
 		default:
 			t.DataType = DataTypeString
