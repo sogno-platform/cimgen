@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from cimgen.cimgen import RDFSEntry, _clean_comments
+from cimgen.cimgen import RDFSEntry, _clean_comments, _is_list_attribute
 
 
 @pytest.mark.parametrize(
@@ -100,3 +100,23 @@ def test_extract_text(input_data: Any, expected: str) -> None:
 )
 def test_clean_comments(input_text: str, expected: str) -> None:
     assert _clean_comments(input_text) == expected
+
+
+@pytest.mark.parametrize(
+    "input_text, expected",
+    [
+        (None, False),
+        ("M:1", False),
+        ("M:0..1", False),
+        ("M:1..1", False),
+        ("M:0..n", True),
+        ("M:1..n", True),
+        ("M:2..n", True),
+        ("M:0..2", True),
+        ("M:1..2", True),
+        ("M:2..2", True),
+        ("M:0..3", True),
+    ],
+)
+def test_is_list_attribute(input_text: str | None, expected: bool) -> None:
+    assert _is_list_attribute(input_text) == expected

@@ -7,7 +7,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 
 	"github.com/sogno-platform/cimgen"
@@ -35,16 +35,32 @@ func main() {
 	flag.BoolVar(&verbose, "verbose", false, "verbose logging")
 	flag.Parse()
 
-	logger := log.New(os.Stderr, "", 0)
+	logLevel := slog.LevelInfo
+	var envLevelErr error
+	envLevel := os.Getenv("CIMGEN_LOG_LEVEL")
+	if envLevel == "" {
+		envLevel = os.Getenv("LOG_LEVEL")
+	}
+	if envLevel != "" {
+		envLevelErr = logLevel.UnmarshalText([]byte(envLevel))
+	}
+	if verbose {
+		logLevel = slog.LevelDebug
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: logLevel})))
+
+	if envLevelErr != nil {
+		slog.Warn("invalid log level in environment variable, fallback to current level", "value", envLevel, "error", envLevelErr)
+	}
 
 	if language == "" {
-		logger.Println("Error: -lang is required")
+		slog.Error("-lang is required")
 		flag.Usage()
 		os.Exit(1)
 	}
 
 	if cgmesVersion != CGMES2 && cgmesVersion != CGMES3 {
-		logger.Println("Error: -version must be", CGMES2, "or", CGMES3)
+		slog.Error("-version must be "+CGMES2+" or "+CGMES3, "version", cgmesVersion)
 		flag.Usage()
 		os.Exit(1)
 	}
@@ -68,20 +84,21 @@ func main() {
 		}
 	}
 
-	if verbose {
-		logger.Printf("language  : %s", language)
-		logger.Printf("version   : %s", cgmesVersion)
-		logger.Printf("schema    : %s", schemaPattern)
-		logger.Printf("output    : %s", outputDir)
-	}
+	slog.Debug("configuration",
+		"language", language,
+		"version", cgmesVersion,
+		"schema", schemaPattern,
+		"output", outputDir,
+	)
 
-	if err := run(logger, schemaPattern, language, cgmesVersion, outputDir); err != nil {
-		logger.Fatalf("Error: %v", err)
+	if err := run(schemaPattern, language, cgmesVersion, outputDir); err != nil {
+		slog.Error("run failed", "error", err)
+		os.Exit(1)
 	}
 }
 
-func run(logger *log.Logger, schemaPattern, language, cgmesVersion string, outputDir string) error {
-	logger.Println("Generate code for", language, "from schema files matching", schemaPattern)
+func run(schemaPattern, language, cgmesVersion, outputDir string) error {
+	slog.Info("Generate code", "language", language, "schemaPattern", schemaPattern)
 
 	// create and populate specification
 	cimSpec := cimgen.NewCIMSpecification(cgmesVersion)
@@ -100,7 +117,7 @@ func run(logger *log.Logger, schemaPattern, language, cgmesVersion string, outpu
 		"javadb":        (*cimgen.CIMSpecification).GenerateJavaDB,
 		"cpp":           (*cimgen.CIMSpecification).GenerateCpp,
 		"js": func(spec *cimgen.CIMSpecification, outputDir string) error {
-			logger.Println("Javascript generation is experimental")
+			slog.Warn("Javascript generation is experimental")
 			return spec.GenerateJavaScript(outputDir)
 		},
 	}
@@ -114,6 +131,6 @@ func run(logger *log.Logger, schemaPattern, language, cgmesVersion string, outpu
 		return fmt.Errorf("failed to generate %s code: %w", language, err)
 	}
 
-	logger.Println("Generated source files in:", outputDir)
+	slog.Info("Generated source files", "outputDir", outputDir)
 	return nil
 }

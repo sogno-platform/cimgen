@@ -134,7 +134,7 @@ def _getter_setter_name(prefix: str, label: str) -> str:
     if label[0].islower():
         label = label[0].upper() + label[1:]
     elif label == "Name":
-        label = "_" + label
+        label += "_"
     return prefix + label
 
 

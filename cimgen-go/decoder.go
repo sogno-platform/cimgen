@@ -232,8 +232,9 @@ func setAttributes(n *node, tok *xml.StartElement, attrPrefix string) {
 }
 
 var (
-	rdfsCommentRegex = regexp.MustCompile(`(?s)(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)`)
-	htmlTagRegex     = regexp.MustCompile(`<[^>]+>`)
+	rdfsCommentRegex      = regexp.MustCompile(`(?s)(<rdfs:comment[^>]*>)(.*?)(</rdfs:comment>)`)
+	htmlTagRegex          = regexp.MustCompile(`<[^ =>][^>]*>`)
+	multiplicityListRegex = regexp.MustCompile(`M:.\.\.[^01]$`)
 )
 
 // cleanComments removes HTML/XML formatting tags from rdfs:comment elements
@@ -245,11 +246,26 @@ func cleanComments(xmlBytes []byte) []byte {
 			return match
 		}
 		// Strip all embedded HTML tags (e.g. <i>, <sub>) from the comment body
-		cleanInner := htmlTagRegex.ReplaceAll(submatches[2], nil)
+		cleanInner := stripTags(submatches[2])
 		res := make([]byte, 0, len(submatches[1])+len(cleanInner)+len(submatches[3]))
 		res = append(res, submatches[1]...)
 		res = append(res, cleanInner...)
 		res = append(res, submatches[3]...)
 		return res
 	})
+}
+
+// stripTags removes HTML/XML formatting tags from xml text.
+func stripTags(xmlBytes []byte) []byte {
+	return htmlTagRegex.ReplaceAll(xmlBytes, nil)
+}
+
+// stripTagsString removes HTML/XML formatting tags from xml text.
+func stripTagsString(xmlText string) string {
+	return htmlTagRegex.ReplaceAllString(xmlText, "")
+}
+
+// isListAttribute check if the multiplicity represents a list.
+func isListAttribute(multiplicity string) bool {
+	return multiplicityListRegex.MatchString(multiplicity)
 }

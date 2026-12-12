@@ -53,24 +53,24 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 {{- if or .IsPrimitive .IsCIMDatatype .IsEnumValue}}
     private {{.LangType}} {{.VariableName}}; // {{- if .IsEnumValue}} {{.DataType}} {{- else}} {{.CIMDataType}} {{- end}}
 
-    public {{.LangType}} get{{capitalFirstLetter .Label}}() {
+    public {{.LangType}} get{{.CapitalizedVariableName}}() {
         return {{.VariableName}};
     }
 
-    public void set{{capitalFirstLetter .Label}}({{.LangType}} _value_) {
+    public void set{{.CapitalizedVariableName}}({{.LangType}} _value_) {
         {{.VariableName}} = _value_;
     }
 
-    private static Object get{{capitalFirstLetter .Label}}(BaseClass _this_) {
-        return (({{$p.Id}}) _this_).get{{capitalFirstLetter .Label}}();
+    private static Object get{{.CapitalizedVariableName}}(BaseClass _this_) {
+        return (({{$p.Id}}) _this_).get{{.CapitalizedVariableName}}();
     }
 
-    private static void set{{capitalFirstLetter .Label}}(BaseClass _this_, Object _value_) {
+    private static void set{{.CapitalizedVariableName}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof {{.LangType}}) {
-            (({{$p.Id}}) _this_).set{{capitalFirstLetter .Label}}(({{.LangType}}) _value_);
+            (({{$p.Id}}) _this_).set{{.CapitalizedVariableName}}(({{.LangType}}) _value_);
 {{- if not (eq .LangType "String")}}
         } else if (_value_ instanceof String) {
-            (({{$p.Id}}) _this_).set{{capitalFirstLetter .Label}}(get{{.LangType}}FromString((String) _value_));
+            (({{$p.Id}}) _this_).set{{.CapitalizedVariableName}}(get{{.LangType}}FromString((String) _value_));
         } else {
             throw new IllegalArgumentException("Object is neither {{.LangType}} nor String");
         }
@@ -87,11 +87,11 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 
     private String {{.VariableName}}Id;
 
-    public {{.DataType}} get{{capitalFirstLetter .Label}}() {
+    public {{.DataType}} get{{.CapitalizedVariableName}}() {
         return {{.VariableName}};
     }
 
-    public void set{{capitalFirstLetter .Label}}({{.DataType}} _object_) {
+    public void set{{.CapitalizedVariableName}}({{.DataType}} _object_) {
         if ({{.VariableName}} != _object_) {
             {{.VariableName}} = _object_;
 {{- if .HasInverseRole}}
@@ -105,11 +105,11 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 
     private Set<String> {{.VariableName}}IdSet = new HashSet<>();
 
-    public Set<{{.DataType}}> get{{capitalFirstLetter .Label}}() {
+    public Set<{{.DataType}}> get{{.CapitalizedVariableName}}() {
         return {{.VariableName}};
     }
 
-    public void set{{capitalFirstLetter .Label}}({{.DataType}} _object_) {
+    public void set{{.CapitalizedVariableName}}({{.DataType}} _object_) {
         if (!{{.VariableName}}.contains(_object_)) {
             {{.VariableName}}.add(_object_);
 {{- if .HasInverseRole}}
@@ -120,16 +120,16 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
     }
 {{- end}}
 
-    private static Object get{{capitalFirstLetter .Label}}(BaseClass _this_) {
+    private static Object get{{.CapitalizedVariableName}}(BaseClass _this_) {
 {{- if .IsClass}}
-        var obj = (({{$p.Id}}) _this_).get{{capitalFirstLetter .Label}}();
+        var obj = (({{$p.Id}}) _this_).get{{.CapitalizedVariableName}}();
         var id = (({{$p.Id}}) _this_).{{.VariableName}}Id;
         if (obj == null && id != null) {
             return id;
         }
         return obj;
 {{- else if .IsList}}
-        var objs = (({{$p.Id}}) _this_).get{{capitalFirstLetter .Label}}();
+        var objs = (({{$p.Id}}) _this_).get{{.CapitalizedVariableName}}();
         var ids = (({{$p.Id}}) _this_).{{.VariableName}}IdSet;
         if (objs.size() < ids.size()) {
             return ids;
@@ -138,7 +138,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 {{- end}}
     }
 
-    private static void set{{capitalFirstLetter .Label}}(BaseClass _this_, Object _value_) {
+    private static void set{{.CapitalizedVariableName}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof String) {
 {{- if .IsClass}}
             (({{$p.Id}}) _this_).{{.VariableName}}Id = (String) _value_;
@@ -146,7 +146,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
             (({{$p.Id}}) _this_).{{.VariableName}}IdSet.add((String) _value_);
 {{- end}}
         } else if (_value_ instanceof {{.DataType}}) {
-            (({{$p.Id}}) _this_).set{{capitalFirstLetter .Label}}(({{.DataType}}) _value_);
+            (({{$p.Id}}) _this_).set{{.CapitalizedVariableName}}(({{.DataType}}) _value_);
         } else {
             throw new IllegalArgumentException("Object is not {{.DataType}}");
         }
@@ -344,16 +344,16 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
             profiles.add(CGMESProfile.{{.}});
 {{- end}}
 {{- if or .IsPrimitive .IsCIMDatatype}}
-            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, true, false, {{$p.Id}}::get{{capitalFirstLetter .Label}}, {{$p.Id}}::set{{capitalFirstLetter .Label}}));
+            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, true, false, {{$p.Id}}::get{{.CapitalizedVariableName}}, {{$p.Id}}::set{{.CapitalizedVariableName}}));
 {{- end}}
 {{- if .IsEnumValue}}
-            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, false, true, {{$p.Id}}::get{{capitalFirstLetter .Label}}, {{$p.Id}}::set{{capitalFirstLetter .Label}}));
+            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, false, true, {{$p.Id}}::get{{.CapitalizedVariableName}}, {{$p.Id}}::set{{.CapitalizedVariableName}}));
 {{- end}}
 {{- if or .IsClass .IsList}}
 {{- if .IsAssociationUsed}}
-            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, false, false, {{$p.Id}}::get{{capitalFirstLetter .Label}}, {{$p.Id}}::set{{capitalFirstLetter .Label}}));
+            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", true, "{{.Namespace}}", profiles, false, false, {{$p.Id}}::get{{.CapitalizedVariableName}}, {{$p.Id}}::set{{.CapitalizedVariableName}}));
 {{- else}}
-            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", false, "{{.Namespace}}", profiles, false, false, {{$p.Id}}::get{{capitalFirstLetter .Label}}, {{$p.Id}}::set{{capitalFirstLetter .Label}}));
+            map.put("{{.Label}}", new AttrDetails("{{$p.Id}}.{{.Label}}", false, "{{.Namespace}}", profiles, false, false, {{$p.Id}}::get{{.CapitalizedVariableName}}, {{$p.Id}}::set{{.CapitalizedVariableName}}));
 {{- end}}
 {{- end}}
         }
