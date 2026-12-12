@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -116,7 +117,23 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 	if err := generateFile("python_simple_profiles", "CGMESProfile.py", outputDir, spec); err != nil {
 		return err
 	}
-	if err := generateFile("python_simple_init", "__init__.py", outputDir, spec); err != nil {
+	allTypes := []string{"Base"}
+	for _, t := range spec.Types {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.Enums {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.CIMDatatypes {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.PrimitiveTypes {
+		if t.Id != DataTypeString {
+			allTypes = append(allTypes, t.Id)
+		}
+	}
+	sort.Strings(allTypes)
+	if err := generateFile("python_simple_init", "__init__.py", outputDir, allTypes); err != nil {
 		return err
 	}
 	return nil
