@@ -119,7 +119,7 @@ func MapDatatypeCpp(t string) string {
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "double"
 	default: // primitive string attribute
 		return "std::string"
@@ -151,7 +151,7 @@ func MapDefaultValueCpp(t string) string {
 		return "0"
 	case DataTypeBoolean:
 		return "false"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "0.0"
 	default: // primitive string attribute
 		return "\"\""

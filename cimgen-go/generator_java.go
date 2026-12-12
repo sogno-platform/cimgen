@@ -161,7 +161,7 @@ func MapDatatypeJava(t string) string {
 		return "Integer"
 	case DataTypeBoolean:
 		return "Boolean"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "Double"
 	case DataTypeObject:
 		return "Class"

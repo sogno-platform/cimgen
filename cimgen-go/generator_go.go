@@ -61,7 +61,7 @@ func MapDataTypeGo(s string) string {
 		return "bool"
 	case DataTypeInteger:
 		return "int"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "float64"
 	default: // primitive string attribute
 		return "string"

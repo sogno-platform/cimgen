@@ -155,7 +155,7 @@ func MapDatatypePython(t string) string {
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "float"
 	default: // primitive string attribute
 		return "str"
@@ -192,7 +192,7 @@ func MapDefaultValuePython(t string) string {
 		return "0"
 	case DataTypeBoolean:
 		return "False"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "0.0"
 	default: // primitive string attribute
 		return "\"\""

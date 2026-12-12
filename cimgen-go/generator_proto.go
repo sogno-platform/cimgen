@@ -75,7 +75,7 @@ func MapDataTypeProto(s string, cimSpec *CIMSpecification) string {
 		return "bool"
 	case DataTypeInteger:
 		return "int64"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "double"
 	default: // primitive string attribute
 		return "string"

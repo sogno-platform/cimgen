@@ -67,7 +67,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 		}
 		for _, attr := range t.Attributes {
 			if attr.Label == "value" {
-				if attr.CIMDataType == DateTypeDecimal {
+				if attr.CIMDataType == DataTypeDecimal {
 					t.PrimitiveType = DataTypeFloat
 				} else {
 					t.PrimitiveType = attr.CIMDataType
@@ -87,7 +87,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 		for _, attr := range t.Attributes {
 			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
-				if attr.CIMDataType == DateTypeDecimal {
+				if attr.CIMDataType == DataTypeDecimal {
 					attr.DataType = DataTypeFloat
 				} else {
 					attr.DataType = attr.CIMDataType
@@ -123,7 +123,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 			t.DataType = DataTypeBoolean
 		case DataTypeFloat:
 			t.DataType = DataTypeFloat
-		case DateTypeDecimal:
+		case DataTypeDecimal:
 			t.DataType = DataTypeFloat
 		default:
 			t.DataType = DataTypeString

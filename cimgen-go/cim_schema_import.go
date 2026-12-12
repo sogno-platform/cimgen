@@ -25,7 +25,7 @@ const (
 	DataTypeInteger = "Integer"
 	DataTypeBoolean = "Boolean"
 	DataTypeFloat   = "Float"
-	DateTypeDecimal = "Decimal"
+	DataTypeDecimal = "Decimal"
 )
 
 // enum for general data types
