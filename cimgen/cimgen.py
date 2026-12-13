@@ -171,8 +171,12 @@ class RDFSEntry:
     @staticmethod
     def _extract_string(object_dic) -> str:
         if isinstance(object_dic, list) and len(object_dic) > 0:
-            if isinstance(object_dic[0], str):
-                return object_dic[0]
+            for d in object_dic:
+                if isinstance(d, dict) and "$rdf:resource" in d:
+                    return d["$rdf:resource"]
+            for s in object_dic:
+                if isinstance(s, str):
+                    return s
             return RDFSEntry._get_about_or_resource(object_dic[0])
         return RDFSEntry._get_about_or_resource(object_dic)
 
@@ -464,6 +468,7 @@ def _write_all_files(
             "superclasses": elem_dict[class_name].superclasses(),
             "subclasses": elem_dict[class_name].subclasses(),
             "recommended_class_profile": recommended_class_profiles[class_name],
+            "stereotype": _get_rid_of_hash(elem_dict[class_name].stereotype),
         }
 
         # Exclude ModelDescription and DifferenceModel definitions
@@ -577,6 +582,8 @@ def _merge_class_infos(
         class_infos.set_subclass_of(new_class_infos.subclass_of())
     if not class_infos.comment:
         class_infos.comment = new_class_infos.comment
+    if class_infos.stereotype in ("", "abstract", "Description") and new_class_infos.stereotype:
+        class_infos.stereotype = new_class_infos.stereotype
     if origin not in class_infos.origins():
         class_infos.add_origin(origin)
     _check_merge_class(class_infos, new_class_infos)

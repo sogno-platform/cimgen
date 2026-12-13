@@ -29,6 +29,10 @@ from cimgen.cimgen import RDFSEntry, _clean_comments, _is_list_attribute
             ["FirstString", "SecondString"],
             "FirstString",
         ),
+        (
+            ["European", {"$rdf:resource": "http://iec.ch/TC57/NonStandard/UML#concrete"}],
+            "http://iec.ch/TC57/NonStandard/UML#concrete",
+        ),
     ],
 )
 def test_extract_string(input_data: Any, expected: str) -> None:
