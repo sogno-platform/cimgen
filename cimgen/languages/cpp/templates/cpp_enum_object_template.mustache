@@ -56,7 +56,7 @@ namespace CIMPP
 {{#enum_instances}}
 		if (EnumSymbol == "{{label}}")
 		{
-			rop = {{class_name}}::{{label}};
+			rop = {{class_name}}::_{{label}};
 			return lop;
 		}
 {{/enum_instances}}
@@ -72,7 +72,7 @@ namespace CIMPP
 			std::string EnumSymbol;
 
 {{#enum_instances}}
-			if (obj.value == {{class_name}}::{{label}})
+			if (obj.value == {{class_name}}::_{{label}})
 			{
 				EnumSymbol = "{{label}}";
 			}
