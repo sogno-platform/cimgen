@@ -78,7 +78,7 @@ def run_template(output_path: str, class_details: dict) -> None:
         template = datatype_template_file
         class_details["python_type"] = "float"
         class_details["is_fixed_imports"] = sorted(
-            set(attr["attribute_class"] for attr in class_details["attributes"] if "is_fixed" in attr)
+            {attr["attribute_class"] for attr in class_details["attributes"] if "is_fixed" in attr}
         )
         if "class_comment" in class_details:
             class_details["wrapped_class_comment"] = wrap_and_indent(
