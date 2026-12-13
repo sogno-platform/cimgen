@@ -56,7 +56,7 @@ namespace CIMPP
 {{- range .Values}}
 		if (EnumSymbol == "{{.Label}}")
 		{
-			rop = {{$p.Id}}::{{.Label}};
+			rop = {{$p.Id}}::_{{.Label}};
 			return lop;
 		}
 {{- end}}
@@ -71,7 +71,7 @@ namespace CIMPP
 		{
 			std::string EnumSymbol;
 {{range .Values}}
-			if (obj.value == {{$p.Id}}::{{.Label}})
+			if (obj.value == {{$p.Id}}::_{{.Label}})
 			{
 				EnumSymbol = "{{.Label}}";
 			}

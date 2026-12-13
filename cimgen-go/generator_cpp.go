@@ -62,23 +62,21 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 	if err := generateFile("cpp_iec61970", "IEC61970.hpp", outputDir, spec); err != nil {
 		return err
 	}
-	for _, dt := range spec.CIMDatatypes {
-		if err := generateFile("cpp_float_header", dt.Id+".hpp", outputDir, dt); err != nil {
-			return err
-		}
-		if err := generateFile("cpp_float_object", dt.Id+".cpp", outputDir, dt); err != nil {
-			return err
-		}
+	if err := generateFiles("cpp_float_header", ".hpp", outputDir, spec.CIMDatatypes); err != nil {
+		return err
+	}
+	if err := generateFiles("cpp_float_object", ".cpp", outputDir, spec.CIMDatatypes); err != nil {
+		return err
 	}
 	for _, pt := range spec.PrimitiveTypes {
-		if pt.Id == "Float" || pt.Id == "Decimal" {
+		if pt.Id == DataTypeFloat || pt.Id == DataTypeDecimal {
 			if err := generateFile("cpp_float_header", pt.Id+".hpp", outputDir, pt); err != nil {
 				return err
 			}
 			if err := generateFile("cpp_float_object", pt.Id+".cpp", outputDir, pt); err != nil {
 				return err
 			}
-		} else if pt.Id != "Boolean" && pt.Id != "Integer" {
+		} else if pt.Id != DataTypeBoolean && pt.Id != DataTypeInteger {
 			if err := generateFile("cpp_string_header", pt.Id+".hpp", outputDir, pt); err != nil {
 				return err
 			}
@@ -119,7 +117,7 @@ func MapDatatypeCpp(t string) string {
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "double"
 	default: // primitive string attribute
 		return "std::string"
@@ -151,7 +149,7 @@ func MapDefaultValueCpp(t string) string {
 		return "0"
 	case DataTypeBoolean:
 		return "false"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "0.0"
 	default: // primitive string attribute
 		return "\"\""

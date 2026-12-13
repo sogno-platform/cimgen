@@ -123,7 +123,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
         if ({{.VariableName}} != _object_) {
             {{.VariableName}} = _object_;
 {{- if .HasInverseRole}}
-            _object_.set{{.InverseRoleAttribute}}(this);
+            _object_.set{{.CapitalizedInverseRole}}(this);
 {{- end}}
             {{.VariableName}}Id = _object_.getRdfid();
         }
@@ -151,7 +151,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
         if (!{{.VariableName}}.contains(_object_)) {
             {{.VariableName}}.add(_object_);
 {{- if .HasInverseRole}}
-            _object_.set{{.InverseRoleAttribute}}(this);
+            _object_.set{{.CapitalizedInverseRole}}(this);
 {{- end}}
             {{.VariableName}}IdSet.add(_object_.getRdfid());
         }

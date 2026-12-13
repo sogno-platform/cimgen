@@ -155,17 +155,15 @@ func (cimSpec *CIMSpecification) setLangTypesJava() {
 
 func MapDatatypeJava(t string) string {
 	switch t {
-	case DataTypeString:
-		return "String"
+	case DataTypeObject:
+		return "Class"
 	case DataTypeInteger:
 		return "Integer"
 	case DataTypeBoolean:
 		return "Boolean"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "Double"
-	case DataTypeObject:
-		return "Class"
-	default:
+	default: // primitive string attribute
 		return "String"
 	}
 }

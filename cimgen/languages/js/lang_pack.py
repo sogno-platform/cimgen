@@ -76,21 +76,12 @@ def _select_primitive_render_function(class_details: dict) -> str:
         render = aggregate_renderer["renderFloat"]
     elif class_name in ("Float", "Decimal"):
         render = aggregate_renderer["renderFloat"]
-    elif class_name == "String":
-        render = aggregate_renderer["renderString"]
     elif class_name == "Boolean":
         render = aggregate_renderer["renderBoolean"]
-    elif class_name == "Date":
-        # TODO: Implementation Required!
-        render = aggregate_renderer["renderString"]
-    elif class_name == "DateTime":
-        # TODO: Implementation Required!
-        render = aggregate_renderer["renderString"]
     elif class_name == "Integer":
         # TODO: Implementation Required!
         render = aggregate_renderer["renderString"]
-    elif class_name == "MonthDay":
-        # TODO: Implementation Required!
+    else:  # primitive string class
         render = aggregate_renderer["renderString"]
     return render
 

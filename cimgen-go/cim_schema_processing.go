@@ -67,7 +67,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 		}
 		for _, attr := range t.Attributes {
 			if attr.Label == "value" {
-				if attr.CIMDataType == DateTypeDecimal {
+				if attr.CIMDataType == DataTypeDecimal {
 					t.PrimitiveType = DataTypeFloat
 				} else {
 					t.PrimitiveType = attr.CIMDataType
@@ -87,11 +87,7 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 		for _, attr := range t.Attributes {
 			if isPrimitiveType(attr.CIMDataType, cimSpec) {
 				attr.IsPrimitive = true
-				if attr.CIMDataType == DateTypeDecimal {
-					attr.DataType = DataTypeFloat
-				} else {
-					attr.DataType = attr.CIMDataType
-				}
+				attr.DataType = attr.CIMDataType
 				attr.IsList = false // TODO list of primitives currently not supported
 			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.CIMDataType, cimSpec) {
 				attr.IsCIMDatatype = true
@@ -115,15 +111,11 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	// finally, set DataType for PrimitiveTypes
 	for _, t := range cimSpec.PrimitiveTypes {
 		switch t.Id {
-		case DataTypeString:
-			t.DataType = DataTypeString
 		case DataTypeInteger:
 			t.DataType = DataTypeInteger
 		case DataTypeBoolean:
 			t.DataType = DataTypeBoolean
-		case DataTypeFloat:
-			t.DataType = DataTypeFloat
-		case DateTypeDecimal:
+		case DataTypeFloat, DataTypeDecimal:
 			t.DataType = DataTypeFloat
 		default:
 			t.DataType = DataTypeString
@@ -419,7 +411,8 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 				attr.HasInverseRole = true
 				parts := strings.Split(attr.CIMInverseRole, ".")
 				if len(parts) == 2 {
-					attr.InverseRoleAttribute = capitalizedVariableName(parts[1])
+					attr.InverseRoleAttribute = parts[1]
+					attr.CapitalizedInverseRole = capitalizedVariableName(attr.InverseRoleAttribute)
 				}
 			}
 		}

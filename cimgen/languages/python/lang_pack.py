@@ -44,33 +44,6 @@ primitive_template_file = {"filename": "primitive_template.mustache", "ext": ".p
 datatype_template_file = {"filename": "datatype_template.mustache", "ext": ".py"}
 init_template_file = {"filename": "init_template.mustache", "ext": ".py"}
 
-partials = {}
-
-
-def _get_python_type(datatype: str) -> str:
-    if datatype.lower() == "integer":
-        return "int"
-    if datatype.lower() == "boolean":
-        return "bool"
-    if datatype.lower() in ("string", "date", "datetime", "time", "monthday"):
-        return "str"
-    else:
-        # everything else should be a float
-        return "float"
-
-
-def _set_datatype_attributes(attributes: list[dict]) -> dict:
-    datatype_attributes = {}
-    datatype_attributes["python_type"] = "None"
-    import_set = set()
-    for attribute in attributes:
-        if "value" in attribute.get("about", "") and "attribute_class" in attribute:
-            datatype_attributes["python_type"] = _get_python_type(attribute["attribute_class"])
-        if "is_fixed" in attribute:
-            import_set.add(attribute["attribute_class"])
-    datatype_attributes["is_fixed_imports"] = sorted(import_set)
-    return datatype_attributes
-
 
 def get_base_class() -> str:
     return "Base"
@@ -103,7 +76,10 @@ def run_template(output_path: str, class_details: dict) -> None:
         # Datatypes based on primitives are never used in the in memory
         # representation but only for the schema
         template = datatype_template_file
-        class_details.update(_set_datatype_attributes(class_details["attributes"]))
+        class_details["python_type"] = "float"
+        class_details["is_fixed_imports"] = sorted(
+            {attr["attribute_class"] for attr in class_details["attributes"] if "is_fixed" in attr}
+        )
         if "class_comment" in class_details:
             class_details["wrapped_class_comment"] = wrap_and_indent(
                 class_details["class_comment"],
@@ -141,7 +117,6 @@ def _write_templated_file(class_file: Path, class_details: dict, template_filena
             args = {
                 "data": class_details,
                 "template": f,
-                "partials_dict": partials,
             }
             output = chevron.render(**args)
         file.write(output)
@@ -183,6 +158,22 @@ def _python_type_and_default_value(attribute: dict) -> tuple[str, str]:
         return ("float", "default=0.0")
     # primitive string attribute
     return ("str", 'default=""')
+
+
+def _get_python_type(class_name: str) -> str:
+    """Get the python type of the primitive class.
+
+    :param class_name: Name of the class.
+    :return:           Python type
+    """
+    if class_name == "Integer":
+        return "int"
+    if class_name == "Boolean":
+        return "bool"
+    if class_name in ("Float", "Decimal"):
+        return "float"
+    # primitive string class
+    return "str"
 
 
 def resolve_headers(path: str, version: str) -> None:

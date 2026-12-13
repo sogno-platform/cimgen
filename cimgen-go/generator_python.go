@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -100,7 +101,7 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 	}
 	primitiveTypes := make(map[string]*CIMPrimitive, len(spec.PrimitiveTypes))
 	for k, t := range spec.PrimitiveTypes {
-		if t.Id != "String" {
+		if t.Id != DataTypeString {
 			primitiveTypes[k] = t
 		}
 	}
@@ -116,7 +117,23 @@ func (spec *CIMSpecification) GeneratePythonSimple(outputDir string) error {
 	if err := generateFile("python_simple_profiles", "CGMESProfile.py", outputDir, spec); err != nil {
 		return err
 	}
-	if err := generateFile("python_simple_init", "__init__.py", outputDir, spec); err != nil {
+	allTypes := []string{"Base"}
+	for _, t := range spec.Types {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.Enums {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.CIMDatatypes {
+		allTypes = append(allTypes, t.Id)
+	}
+	for _, t := range spec.PrimitiveTypes {
+		if t.Id != DataTypeString {
+			allTypes = append(allTypes, t.Id)
+		}
+	}
+	sort.Strings(allTypes)
+	if err := generateFile("python_simple_init", "__init__.py", outputDir, allTypes); err != nil {
 		return err
 	}
 	return nil
@@ -155,7 +172,7 @@ func MapDatatypePython(t string) string {
 		return "int"
 	case DataTypeBoolean:
 		return "bool"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "float"
 	default: // primitive string attribute
 		return "str"
@@ -192,7 +209,7 @@ func MapDefaultValuePython(t string) string {
 		return "0"
 	case DataTypeBoolean:
 		return "False"
-	case DataTypeFloat, DateTypeDecimal:
+	case DataTypeFloat, DataTypeDecimal:
 		return "0.0"
 	default: // primitive string attribute
 		return "\"\""
