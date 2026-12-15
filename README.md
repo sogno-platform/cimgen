@@ -107,6 +107,8 @@ Supported values for `--lang` (required):
 - `js`
 - `java`
 - `javadb`
+- `go`
+- `proto`
 
 Additional options:
 
