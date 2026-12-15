@@ -7,7 +7,8 @@
 package cimgostructs
 
 const (
+{{- $p:=.}}
 {{- range .Values}}
-    {{.RDFType}}{{.Label}} = "http://iec.ch/TC57/CIM100#{{.Id}}" // NOSONAR
+	{{$p.Id}}{{.Label}} = "{{$p.Namespace}}{{.Id}}" // NOSONAR
 {{- end}}
 )
