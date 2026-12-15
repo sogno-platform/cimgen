@@ -16,7 +16,7 @@ func (spec *CIMSpecification) GenerateProto(outputDir string) error {
 		return err
 	}
 
-	// Rename enum values if they only differ in case from their enum type to avoid conflicts with case-insensitive enums (e.g., protobuf)
+	// Rename enum values if they only differ in case from each other to avoid conflicts in protobuf
 	for _, e := range spec.Enums {
 		lowerCaseMap := make(map[string][]*CIMEnumValue)
 		for _, v := range e.Values {
