@@ -7,11 +7,11 @@
 package cimgostructs
 
 // CIM version string.
-const CIM_VERSION = "{{.CGMESVersion}}";
+const CIM_VERSION = "{{.CGMESVersion}}"
 
 // Default namespaces used by CGMES. Map of namespace key to URL.
 var CIMNamespaces = map[string]string{
 {{- range $key, $value := .ProfileNamespaces}}
-    "{{$key}}": "{{$value}}", // NOSONAR
+	"{{$key}}": "{{$value}}", // NOSONAR
 {{- end}}
 }

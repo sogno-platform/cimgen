@@ -23,9 +23,11 @@ jobs:
 
         language:
         - cpp
+        - go
         - java
         - javadb
         - js
+        - proto
         - python
         - python-simple
 

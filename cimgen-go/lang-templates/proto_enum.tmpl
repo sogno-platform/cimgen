@@ -8,8 +8,9 @@ syntax = "proto3";
 package cimgen;
 
 option go_package = "proto/api/v1;apiv1";
-
+{{if .Comment}}
 // {{ .Comment }}
+{{- end}}
 enum {{ .Id }} {
   {{- range $index, $element := .Values }}
   {{ $.Id }}_{{ $element.Label }} = {{ $index }};

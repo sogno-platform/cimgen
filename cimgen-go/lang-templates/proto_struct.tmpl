@@ -8,23 +8,23 @@ syntax = "proto3";
 package cimgen;
 
 option go_package = "proto/api/v1;apiv1";
-
 {{- range $customType := (getProtoImports .) }}
 import "{{ $customType }}.proto";
 {{- end }}
 {{- if .SuperType }}
 import "{{ .SuperType }}.proto";
 {{- end }}
-
+{{if .Comment}}
 // {{ .Comment }}
+{{- end}}
 message {{ .Id }} {
 {{- if .SuperType }}
   {{ .SuperType }} Super = 1;
   {{- range $index, $element := .Attributes }}
   {{- if $element.IsAssociationUsed }}
   {{ if $element.IsList }}repeated {{ end }}{{ $element.LangType }} {{ $element.Label }} = {{ add $index 2 }};
-  {{- end }} {{/* if IsAssociationUsed */}}
-  {{- end }} {{/* range Attributes */}}
+  {{- end }} {{- /* if IsAssociationUsed */}}
+  {{- end }} {{- /* range Attributes */}}
 {{- else }}
   {{- range $index, $element := .Attributes }}
   {{- if $element.IsAssociationUsed }}
