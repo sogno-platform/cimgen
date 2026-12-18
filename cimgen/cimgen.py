@@ -1047,11 +1047,16 @@ def _check_merge_attribute(class_name: str, attr: dict, new_attr: dict) -> None:
     """
     name = attr["label"]
     for k, v in attr.items():
-        if k in ("attr_origin", "stereotype"):
+        if k in ("attr_origin", "multiplicity", "stereotype"):
             continue
         v_new = new_attr.get(k)
         if v != v_new:
             logger.warning(f"Different {k} for attribute '{name}' of class '{class_name}': '{v}' != '{v_new}'.")
+    if _is_list_attribute(attr["multiplicity"]) != _is_list_attribute(new_attr["multiplicity"]):
+        logger.error(
+            "Different multiplicity for attribute"
+            + f" '{name}' of class '{class_name}': '{attr['multiplicity']}' != '{new_attr['multiplicity']}'."
+        )
 
 
 def _check_merge_enum(class_name: str, enum: dict, new_enum: dict) -> None:
