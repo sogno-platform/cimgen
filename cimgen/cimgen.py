@@ -153,46 +153,46 @@ class RDFSEntry:
         else:
             return ""
 
-    # Extracts the text out of the dictionary after xmltodict, text is labeled by key '_'
+    # Extracts the text out of the list or dictionary after xmltodict, text is labeled by key '_'
     @staticmethod
-    def _extract_text(object_dic) -> str:
-        if isinstance(object_dic, list) and len(object_dic) > 0:
-            object_dic = object_dic[0]
-        if isinstance(object_dic, str):
-            return object_dic
-        if isinstance(object_dic, dict):
-            if "_" in object_dic.keys():
-                return object_dic["_"]
-            if "$rdfs:Literal" in object_dic.keys():
-                return object_dic["$rdfs:Literal"]
+    def _extract_text(json_object) -> str:
+        if isinstance(json_object, list) and len(json_object) > 0:
+            json_object = json_object[0]
+        if isinstance(json_object, str):
+            return json_object
+        if isinstance(json_object, dict):
+            if "_" in json_object.keys():
+                return json_object["_"]
+            if "$rdfs:Literal" in json_object.keys():
+                return json_object["$rdfs:Literal"]
         return ""
 
     # Extract String out of list or dictionary
     @staticmethod
-    def _extract_string(object_dic) -> str:
-        if isinstance(object_dic, list) and len(object_dic) > 0:
-            for d in object_dic:
+    def _extract_string(json_object) -> str:
+        if isinstance(json_object, list) and len(json_object) > 0:
+            for d in json_object:
                 if isinstance(d, dict) and "$rdf:resource" in d:
                     return d["$rdf:resource"]
-            for s in object_dic:
+            for s in json_object:
                 if isinstance(s, str):
                     return s
-            return RDFSEntry._get_about_or_resource(object_dic[0])
-        return RDFSEntry._get_about_or_resource(object_dic)
+            return RDFSEntry._get_about_or_resource(json_object[0])
+        return RDFSEntry._get_about_or_resource(json_object)
 
     # The definitions are often contained within a string with a name
     # such as "$rdf:about" or "$rdf:resource", this extracts the
     # useful bit
     @staticmethod
-    def _get_about_or_resource(object_dic) -> str:
-        if "$rdf:resource" in object_dic:
-            return object_dic["$rdf:resource"]
-        elif "$rdf:about" in object_dic:
-            return object_dic["$rdf:about"]
-        elif "$rdfs:Literal" in object_dic:
-            return object_dic["$rdfs:Literal"]
-        elif type(object_dic) is str:
-            return object_dic
+    def _get_about_or_resource(json_object) -> str:
+        if "$rdf:resource" in json_object:
+            return json_object["$rdf:resource"]
+        elif "$rdf:about" in json_object:
+            return json_object["$rdf:about"]
+        elif "$rdfs:Literal" in json_object:
+            return json_object["$rdfs:Literal"]
+        elif type(json_object) is str:
+            return json_object
         return ""
 
 
@@ -366,7 +366,7 @@ def _add_profile_to_packages(profile_name: str, short_profile_name: str, profile
     long_profile_names[short_profile_name] = profile_name.removesuffix("Version").removesuffix("Profile")
 
 
-def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponentDefinition]]:  # NOSONAR
+def _parse_rdf(input_dict: dict, version: str) -> dict[str, dict[str, CIMComponentDefinition]]:  # NOSONAR
     classes_map: dict[str, CIMComponentDefinition] = {}
     profile_name: str = ""
     short_profile_name: str = ""
@@ -374,36 +374,36 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
     attributes: list[dict] = []
     enum_instances: list[dict] = []
 
-    _parse_namespaces(input_dic["rdf:RDF"])
+    _parse_namespaces(input_dict["rdf:RDF"])
 
     # Generates list with dictionaries as elements
-    descriptions: list[dict] = input_dic["rdf:RDF"]["rdf:Description"]
+    descriptions: list[dict] = input_dict["rdf:RDF"]["rdf:Description"]
 
     # Iterate over list elements
     for list_elem in descriptions:
         rdfs_entry = RDFSEntry(list_elem)
-        object_dic = rdfs_entry.as_json()
-        rdfs_entry_types = _rdfs_entry_types(rdfs_entry, version)
+        object_dict = rdfs_entry.as_json()
+        entry_types = _rdfs_entry_types(rdfs_entry, version)
 
-        if "class" in rdfs_entry_types:
+        if "class" in entry_types:
             _add_class(classes_map, rdfs_entry)
-        if "property" in rdfs_entry_types:
-            attributes.append(object_dic)
-        if "rest_non_class_category" in rdfs_entry_types:
-            enum_instances.append(object_dic)
+        if "property" in entry_types:
+            attributes.append(object_dict)
+        if "rest_non_class_category" in entry_types:
+            enum_instances.append(object_dict)
         if not profile_name:
-            if "profile_name_v2_4" in rdfs_entry_types:
+            if "profile_name_v2_4" in entry_types:
                 profile_name = rdfs_entry.about()
-            if "profile_name_v3" in rdfs_entry_types:
+            if "profile_name_v3" in entry_types:
                 profile_name = rdfs_entry.namespace().removesuffix("#").removesuffix("-EU").rsplit("/", 1)[-1]
         if not short_profile_name:
-            if "short_profile_name_v2_4" in rdfs_entry_types and rdfs_entry.is_fixed():
+            if "short_profile_name_v2_4" in entry_types and rdfs_entry.is_fixed():
                 short_profile_name = rdfs_entry.is_fixed()
-            if "short_profile_name_v3" in rdfs_entry_types:
+            if "short_profile_name_v3" in entry_types:
                 short_profile_name = rdfs_entry.keyword()
-        if "profile_iri_v2_4" in rdfs_entry_types and rdfs_entry.is_fixed():
+        if "profile_iri_v2_4" in entry_types and rdfs_entry.is_fixed():
             profile_uri_list.append(rdfs_entry.is_fixed())
-        if "profile_iri_v3" in rdfs_entry_types:
+        if "profile_iri_v3" in entry_types:
             profile_uri_list.append(rdfs_entry.version_iri())
 
     if not short_profile_name or short_profile_name in ("FH", "DH", "DM"):
@@ -414,27 +414,27 @@ def _parse_rdf(input_dic: dict, version: str) -> dict[str, dict[str, CIMComponen
     # Add attributes to corresponding class
     for attribute in attributes:
         if _check_attribute_for_class(classes_map, attribute):
-            class_info = classes_map[attribute["domain"]]
-            for attr in class_info.attributes():
+            class_infos = classes_map[attribute["domain"]]
+            for attr in class_infos.attributes():
                 if attr["label"] == attribute["label"]:
                     if attr["namespace"] == attribute["namespace"]:
-                        logger.warning(f"Attribute '{attr['label']}' already exists in class '{class_info.about}'.")
+                        logger.warning(f"Attribute '{attr['label']}' already exists in class '{class_infos.about}'.")
                     else:
                         logger.warning(
-                            f"Attribute '{attr['label']}' already exists in class '{class_info.about}'"
+                            f"Attribute '{attr['label']}' already exists in class '{class_infos.about}'"
                             + f" with different namespace: '{attribute['namespace']}' != '{attr['namespace']}'."
                         )
                     break
             else:
-                class_info.add_attribute(attribute)
+                class_infos.add_attribute(attribute)
 
     # Add enum instances to corresponding class
     for instance in enum_instances:
-        clarse = _get_rid_of_hash(instance["type"])
-        if clarse and clarse in classes_map:
-            classes_map[clarse].add_enum_instance(instance)
+        class_name = _get_rid_of_hash(instance["type"])
+        if class_name and class_name in classes_map:
+            classes_map[class_name].add_enum_instance(instance)
         else:
-            logger.error(f"Class '{clarse}' for enum instance {instance} not found.")
+            logger.error(f"Class '{class_name}' for enum instance {instance} not found.")
 
     return {short_profile_name: classes_map}
 
@@ -544,7 +544,7 @@ def _merge_profiles_and_classes(
     and used to generate the possible profile list used for the serialization.
 
     :param profiles_array: List of profiles containing class infos.
-    :return:               Map of class name to class info.
+    :return:               Map of class name to class infos.
     """
     class_dict: dict[str, CIMComponentDefinition] = {}
     # Iterate through array elements
@@ -934,12 +934,12 @@ def _check_inverse_roles(class_dict: dict[str, CIMComponentDefinition]) -> None:
     """
     while True:
         deleted = False
-        for class_info in class_dict.values():
-            orig_len = len(class_info.attribute_list)
-            class_info.attribute_list = [
-                attr for attr in class_info.attribute_list if _check_inverse_inverse_role(attr, class_dict)
+        for class_infos in class_dict.values():
+            orig_len = len(class_infos.attribute_list)
+            class_infos.attribute_list = [
+                attr for attr in class_infos.attribute_list if _check_inverse_inverse_role(attr, class_dict)
             ]
-            if len(class_info.attribute_list) < orig_len:
+            if len(class_infos.attribute_list) < orig_len:
                 deleted = True
         if not deleted:
             break
