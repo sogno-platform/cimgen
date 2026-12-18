@@ -11,15 +11,15 @@ import (
 	"golang.org/x/mod/sumdb/dirhash"
 )
 
-func TestGenerateCGMES2(t *testing.T) {
-	testGenerate(t, CGMES2, CGMES2_SCHEMA, "output/_go_test.v2", "h1:iRYj2pdWhaBTuagE+Z6vNbOL+9iJDyLLwsR+0031enM=")
+func TestGenerateGoCGMES2(t *testing.T) {
+	testGenerateGo(t, CGMES2, CGMES2_SCHEMA, "output/_go_test.v2", "h1:fLgmxfxpj8EbdLbmHAAhaex0cihrfMjUqYHcstkKFJU=")
 }
 
-func TestGenerateCGMES3(t *testing.T) {
-	testGenerate(t, CGMES3, CGMES3_SCHEMA, "output/_go_test.v3", "h1:rw1AOILg7xegHU3DXKWs4UwTUaHWOCWB9TDZrvpUVc4=")
+func TestGenerateGoCGMES3(t *testing.T) {
+	testGenerateGo(t, CGMES3, CGMES3_SCHEMA, "output/_go_test.v3", "h1:B3qxe9Ey4Z2jgZ3aBGmz36dJckZJcA8YoZZhGR+zBnU=")
 }
 
-func testGenerate(t *testing.T, cgmesVersion, schemaPattern, outputDir, expectedHash string) {
+func testGenerateGo(t *testing.T, cgmesVersion, schemaPattern, outputDir, expectedHash string) {
 	t.Logf("Start CIM code generation test for %s", cgmesVersion)
 
 	cimSpec := NewCIMSpecification(cgmesVersion)

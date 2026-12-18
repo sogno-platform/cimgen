@@ -9,6 +9,6 @@ package cimgostructs
 const (
 {{- $p:=.}}
 {{- range .Values}}
-	{{$p.Id}}{{.Label}} = "{{$p.Namespace}}{{.Id}}" // NOSONAR
+	{{$p.Id}}_{{.Label}} = "{{$p.Namespace}}{{.Id}}" // NOSONAR
 {{- end}}
 )

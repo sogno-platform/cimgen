@@ -18,11 +18,11 @@ CGMES3_SCHEMA = "cgmes-application-profiles-library/CGMES/CurrentRelease/RDFS/*.
 
 
 def test_cim_generate_go_cgmes2(tmp_path: Path) -> None:
-    generate(tmp_path, go_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:iRYj2pdWhaBTuagE+Z6vNbOL+9iJDyLLwsR+0031enM=")
+    generate(tmp_path, go_lang_pack, CGMES2, CGMES2_SCHEMA, "h1:fLgmxfxpj8EbdLbmHAAhaex0cihrfMjUqYHcstkKFJU=")
 
 
 def test_cim_generate_go_cgmes3(tmp_path: Path) -> None:
-    generate(tmp_path, go_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:rw1AOILg7xegHU3DXKWs4UwTUaHWOCWB9TDZrvpUVc4=")
+    generate(tmp_path, go_lang_pack, CGMES3, CGMES3_SCHEMA, "h1:B3qxe9Ey4Z2jgZ3aBGmz36dJckZJcA8YoZZhGR+zBnU=")
 
 
 def test_cim_generate_java_cgmes2(tmp_path: Path) -> None:
