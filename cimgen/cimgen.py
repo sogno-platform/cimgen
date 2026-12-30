@@ -96,7 +96,7 @@ class RDFSEntry:
 
     def datatype(self) -> str:
         if "cims:dataType" in self.json_definition:
-            return RDFSEntry._extract_string(self.json_definition["cims:dataType"])
+            return _get_rid_of_hash(RDFSEntry._extract_string(self.json_definition["cims:dataType"]))
         else:
             return ""
 
@@ -138,7 +138,7 @@ class RDFSEntry:
 
     def range(self) -> str:
         if "rdfs:range" in self.json_definition:
-            return RDFSEntry._extract_string(self.json_definition["rdfs:range"])
+            return _get_rid_of_hash(RDFSEntry._extract_string(self.json_definition["rdfs:range"]))
         else:
             return ""
 
@@ -703,8 +703,8 @@ def cim_generate(schema_patterns: str, output_path: str, version: str, lang_pack
     # merge classes from different profiles into one class and track profile of the classes and their attributes
     class_dict_with_profiles = _merge_profiles_and_classes(profiles_array)
 
-    # Filter out attributes with invalid inverse roles
-    _check_inverse_roles(class_dict_with_profiles)
+    # Filter out attributes with invalid attribute type or invalid inverse roles
+    _check_attributes(class_dict_with_profiles)
 
     # recursively add the superclasses of superclasses and the subclasses of subclasses
     _add_superclasses_of_superclasses(class_dict_with_profiles)
@@ -796,8 +796,7 @@ def _get_attribute_class(attribute: dict) -> str:
     :param attribute: Dictionary with information about an attribute of a class.
     :return:          Class name of the attribute.
     """
-    name = attribute.get("range") or attribute.get("datatype") or ""
-    return _get_rid_of_hash(name)
+    return attribute.get("range") or attribute.get("datatype") or ""
 
 
 def _get_attribute_type(attribute: dict, class_infos: CIMComponentDefinition) -> str:
@@ -934,8 +933,8 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
     if not domain or not classes_map.get(domain):
         logger.error(f"Class '{domain}' for attribute '{about}' not found.")
         return False
-    if not attribute_class or not classes_map.get(attribute_class):
-        logger.error(f"Class '{attribute_class}' as type of attribute '{about}' not found.")
+    if not attribute_class:
+        logger.error(f"Type of attribute '{about}' not defined.")
         return False
     if about != domain + "." + label:
         logger.error(f"Skip attribute '{about}' of domain '{domain}' because of wrong or missing class.")
@@ -943,8 +942,8 @@ def _check_attribute_for_class(classes_map: dict[str, CIMComponentDefinition], a
     return True
 
 
-def _check_inverse_roles(class_dict: dict[str, CIMComponentDefinition]) -> None:
-    """Flter out attributes with invalid inverse roles.
+def _check_attributes(class_dict: dict[str, CIMComponentDefinition]) -> None:
+    """Filter out attributes with invalid attribute types.
 
     :param class_dict:  Dictionary with all class definitions.
     """
@@ -953,12 +952,29 @@ def _check_inverse_roles(class_dict: dict[str, CIMComponentDefinition]) -> None:
         for class_infos in class_dict.values():
             orig_len = len(class_infos.attribute_list)
             class_infos.attribute_list = [
-                attr for attr in class_infos.attribute_list if _check_inverse_inverse_role(attr, class_dict)
+                attr
+                for attr in class_infos.attribute_list
+                if _check_attribute_type(attr, class_dict) and _check_inverse_inverse_role(attr, class_dict)
             ]
             if len(class_infos.attribute_list) < orig_len:
                 deleted = True
         if not deleted:
             break
+
+
+def _check_attribute_type(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
+    """Check if the attribute type is valid.
+
+    :param attribute: Dictionary with information about an attribute of a class.
+    :param elem_dict: Information about all classes.
+    :return:          Is the attribute type okay?
+    """
+    about = attribute["about"]
+    attribute_class = _get_attribute_class(attribute)
+    if not attribute_class or attribute_class not in elem_dict:
+        logger.error(f"Class '{attribute_class}' as type of attribute '{about}' not found.")
+        return False
+    return True
 
 
 def _check_inverse_inverse_role(attribute: dict, elem_dict: dict[str, CIMComponentDefinition]) -> bool:
