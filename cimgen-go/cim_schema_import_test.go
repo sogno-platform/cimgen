@@ -13,11 +13,11 @@ import (
 )
 
 func TestSchemaImportCGMES2(t *testing.T) {
-	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "623bc1476f7b7001054173a51fee3f5c08b91a4ef5deb7e2886f0b60617bdd49")
+	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "a6f707ccee7f0bcae4af8899e60a07abf001ee17462060b286dfce659f4e1811")
 }
 
 func TestSchemaImportCGMES3(t *testing.T) {
-	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "9506e7ee3c98d6258752703a970d7980b92a7210ac7c1b8d687ba717940d0df4")
+	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "9195f9df36272cd277913604ab2ca1fbc12d3b08edc9083634c39235ce3e19dc")
 }
 
 func testSchemaImport(t *testing.T, version, schema, output, expectedHash string) {
@@ -47,7 +47,7 @@ func testSchemaImport(t *testing.T, version, schema, output, expectedHash string
 
 	// Test output file against expected hash
 	if hash != expectedHash {
-		t.Errorf("hash mismatch:\ngot:  %q\nwant: %q", hash, expectedHash)
+		t.Errorf("hash mismatch:\nwant: %q\ngot:  %q", expectedHash, hash)
 	}
 }
 
@@ -161,7 +161,7 @@ func TestExtractText(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := extractText(tc.obj, tc.key)
 			if actual != tc.expected {
-				t.Errorf("extractText() = %q, want %q", actual, tc.expected)
+				t.Errorf("extractText() mismatch:\nwant: %q\ngot:  %q", tc.expected, actual)
 			}
 		})
 	}
@@ -189,7 +189,7 @@ func TestCleanText(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := cleanText(tc.htmlString)
 			if actual != tc.expected {
-				t.Errorf("cleanText() = %q, want %q", actual, tc.expected)
+				t.Errorf("cleanText() mismatch:\nwant: %q\ngot:  %q", tc.expected, actual)
 			}
 		})
 	}

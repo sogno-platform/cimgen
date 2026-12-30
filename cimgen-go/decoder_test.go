@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -49,6 +50,22 @@ func testDecode(t *testing.T, cgmesVersion, schemaPattern, output, expectedHash 
 	}
 	defer f.Close()
 
+	hasher := sha256.New()
+	mw := io.MultiWriter(f, hasher)
+	writeDecoderJson(t, mw, entries)
+
+	hash := fmt.Sprintf("%x", hasher.Sum(nil))
+	t.Logf("SHA256 hash of output file: %s", hash)
+
+	// Test output file against expected hash
+	if hash != expectedHash {
+		t.Errorf("hash mismatch:\nwant: %q\ngot:  %q", expectedHash, hash)
+	}
+}
+
+func writeDecoderJson(t *testing.T, f io.Writer, entries []string) {
+	t.Helper()
+
 	if _, err := f.Write([]byte("[\n")); err != nil {
 		t.Fatalf("failed to write to file: %v", err)
 	}
@@ -84,19 +101,5 @@ func testDecode(t *testing.T, cgmesVersion, schemaPattern, output, expectedHash 
 
 	if _, err := f.Write([]byte("]\n")); err != nil {
 		t.Fatalf("failed to write to file: %v", err)
-	}
-
-	// Compute hash of the output file for verification
-	f.Sync()
-	data, err := os.ReadFile(output)
-	if err != nil {
-		t.Fatalf("Cannot read output file for hashing: %v", err)
-	}
-	hash := sha256.Sum256(data)
-	t.Logf("SHA256 hash of output file: %x", hash)
-
-	// Test output file against expected hash
-	if fmt.Sprintf("%x", hash) != expectedHash {
-		t.Errorf("XML decoder test failed for %s, output file hash does not match expected hash", cgmesVersion)
 	}
 }
