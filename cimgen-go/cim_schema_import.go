@@ -533,7 +533,7 @@ func processEnumValue(classMap map[string]interface{}) CIMEnumValue {
 // processOntology processes a map representing a CIM ontology and returns a CIMOntology struct.
 func processOntology(classMap map[string]interface{}) CIMOntology {
 	namespace := extractURIPath(extractValue(classMap, "@rdf:about"))
-	name := strings.TrimSuffix(namespace, "-EU")
+	name := strings.TrimSuffix(strings.TrimSuffix(namespace, "-EU"), "Profile")
 	if idx := strings.LastIndex(name, "/"); idx != -1 {
 		name = name[idx+1:]
 	}
