@@ -138,6 +138,8 @@ func (cimSpec *CIMSpecification) setLangTypesJava() {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "HashSet"
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDatatypeJava(DataTypeFloat)
 			} else {
 				attr.LangType = MapDatatypeJava(attr.DataType)
 			}

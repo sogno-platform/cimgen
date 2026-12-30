@@ -151,6 +151,8 @@ func (cimSpec *CIMSpecification) setLangTypesPython() {
 				attr.LangType = "Optional[str]"
 			} else if attr.IsEnumValue {
 				attr.LangType = "str"
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDatatypePython(DataTypeFloat)
 			} else {
 				attr.LangType = MapDatatypePython(attr.DataType)
 			}
@@ -198,6 +200,8 @@ func (cimSpec *CIMSpecification) setDefaultValuesPython() {
 func setDefaultValuePython(attr *CIMAttribute) {
 	if attr.IsList || attr.IsClass || attr.IsEnumValue {
 		attr.DefaultValue = "None"
+	} else if attr.IsCIMDatatype {
+		attr.DefaultValue = MapDefaultValuePython(DataTypeFloat)
 	} else {
 		attr.DefaultValue = MapDefaultValuePython(attr.DataType)
 	}
@@ -243,7 +247,7 @@ func getFixedImports(cimType CIMDatatype) []string {
 	imports := make(map[string]bool)
 	for _, attr := range cimType.Attributes {
 		if attr.IsFixed {
-			imports[attr.RDFRange] = true
+			imports[attr.DataType] = true
 		}
 	}
 	result := make([]string, 0, len(imports))

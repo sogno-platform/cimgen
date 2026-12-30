@@ -59,22 +59,24 @@ func (cimSpec *CIMSpecification) setLangTypesProto() {
 				attr.LangType = "string"
 			} else if attr.IsList || attr.IsClass || attr.IsEnumValue {
 				attr.LangType = attr.DataType
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDataTypeProto(DataTypeFloat)
 			} else {
-				attr.LangType = MapDataTypeProto(attr.DataType, cimSpec)
+				attr.LangType = MapDataTypeProto(attr.DataType)
 			}
 		}
 	}
 
 	for _, t := range cimSpec.PrimitiveTypes {
-		t.LangType = MapDataTypeProto(t.Id, cimSpec)
+		t.LangType = MapDataTypeProto(t.Id)
 	}
 
 	for _, t := range cimSpec.CIMDatatypes {
-		t.LangType = MapDataTypeProto(t.PrimitiveType, cimSpec)
+		t.LangType = MapDataTypeProto(t.PrimitiveType)
 	}
 }
 
-func MapDataTypeProto(s string, cimSpec *CIMSpecification) string {
+func MapDataTypeProto(s string) string {
 	switch s {
 	case DataTypeBoolean:
 		return "bool"

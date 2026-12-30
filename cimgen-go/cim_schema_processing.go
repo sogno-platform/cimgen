@@ -63,18 +63,18 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 			continue
 		}
 		for _, attr := range t.Attributes {
+			attr.DataType = attr.RDFRange
+			if attr.DataType == "" {
+				attr.DataType = attr.CIMDataType
+			}
 			if attr.Label == "value" {
-				if attr.CIMDataType == DataTypeDecimal {
+				if attr.DataType == DataTypeDecimal {
 					t.PrimitiveType = DataTypeFloat
 				} else {
-					t.PrimitiveType = attr.CIMDataType
+					t.PrimitiveType = attr.DataType
 				}
-				attr.DataType = attr.CIMDataType
-			} else if isEnumType(attr.RDFRange, cimSpec) {
+			} else if isEnumType(attr.DataType, cimSpec) {
 				attr.IsEnumValue = true
-				attr.DataType = attr.RDFRange
-			} else {
-				attr.DataType = attr.RDFRange
 			}
 		}
 	}
@@ -82,25 +82,22 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 	// then, determine attribute data types
 	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
-			if isPrimitiveType(attr.CIMDataType, cimSpec) {
-				attr.IsPrimitive = true
+			attr.DataType = attr.RDFRange
+			if attr.DataType == "" {
 				attr.DataType = attr.CIMDataType
+			}
+			if isPrimitiveType(attr.DataType, cimSpec) {
+				attr.IsPrimitive = true
 				attr.IsList = false // TODO list of primitives currently not supported
-			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.CIMDataType, cimSpec) {
+			} else if attr.CIMStereotype == "CIMDatatype" || isCIMDatatype(attr.DataType, cimSpec) {
 				attr.IsCIMDatatype = true
-				attr.DataType = cimSpec.CIMDatatypes[attr.CIMDataType].PrimitiveType
-			} else if isEnumType(attr.RDFRange, cimSpec) {
+			} else if isEnumType(attr.DataType, cimSpec) {
 				attr.IsEnumValue = true
-				attr.DataType = attr.RDFRange
-			} else if !attr.IsList && (attr.CIMDataType == DataTypeObject || attr.CIMDataType == "") {
+			} else if !attr.IsList && attr.DataType == DataTypeObject {
 				attr.IsClass = true
-				attr.DataType = attr.RDFRange
-			} else if !attr.IsList && (attr.CIMDataType != "") {
+			} else if !attr.IsList && attr.DataType != "" {
 				// For Compound type attributes TODO check if this is correct
 				attr.IsClass = true
-				attr.DataType = attr.CIMDataType
-			} else {
-				attr.DataType = attr.RDFRange
 			}
 		}
 	}
@@ -129,9 +126,9 @@ func (cimSpec *CIMSpecification) determineDataTypes() {
 			if attr.IsPrimitive {
 				primitiveTypeSet[attr.DataType] = struct{}{}
 			} else if attr.IsCIMDatatype {
-				CIMDatatypeSet[attr.CIMDataType] = struct{}{}
+				CIMDatatypeSet[attr.DataType] = struct{}{}
 			} else if attr.IsEnumValue {
-				enumTypeSet[attr.RDFRange] = struct{}{}
+				enumTypeSet[attr.DataType] = struct{}{}
 			}
 		}
 		t.PrimitiveTypes = make([]string, 0, len(primitiveTypeSet))
@@ -418,7 +415,7 @@ func (cimSpec *CIMSpecification) setHasInverseRole() {
 	}
 }
 
-// setHasClassAttributes sets the IsClass flag for attributes based on their CIMDataType.
+// setHasClassAttributes sets the HasClassAttributes flag for classes.
 func (cimSpec *CIMSpecification) setHasClassAttributes() {
 	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {

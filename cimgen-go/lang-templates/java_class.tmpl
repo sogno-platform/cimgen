@@ -51,7 +51,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 {{- end}}
      */
 {{- if or .IsPrimitive .IsCIMDatatype .IsEnumValue}}
-    private {{.LangType}} {{.VariableName}}; // {{- if .IsEnumValue}} {{.DataType}} {{- else}} {{.CIMDataType}} {{- end}}
+    private {{.LangType}} {{.VariableName}}; // {{.DataType}}
 
     public {{.LangType}} get{{.CapitalizedVariableName}}() {
         return {{.VariableName}};

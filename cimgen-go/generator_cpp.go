@@ -104,6 +104,8 @@ func (cimSpec *CIMSpecification) setLangTypesCpp() {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "std::vector"
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDatatypeCpp(DataTypeFloat)
 			} else {
 				attr.LangType = MapDatatypeCpp(attr.DataType)
 			}
@@ -144,6 +146,8 @@ func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
 				attr.DefaultValue = "nullptr" // Set default value for class attributes
 			} else if attr.IsEnumValue {
 				attr.DefaultValue = "0" // Set default value for enum attributes
+			} else if attr.IsCIMDatatype {
+				attr.DefaultValue = MapDefaultValueCpp(DataTypeFloat)
 			} else {
 				attr.DefaultValue = MapDefaultValueCpp(attr.DataType)
 			}

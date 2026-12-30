@@ -17,7 +17,7 @@ from .{{.}} import {{.}}
     type={{.LangType}},
     {{- range .Attributes}}
     {{- if .IsFixed}}
-    {{.Label}}={{.RDFRange}}.{{.CIMIsFixed}},
+    {{.Label}}={{.DataType}}.{{.CIMIsFixed}},
     {{- end}}
     {{- end}}
     profiles=[{{range .Profiles}}

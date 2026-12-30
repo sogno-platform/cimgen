@@ -52,6 +52,8 @@ func (cimSpec *CIMSpecification) setLangTypesGo() {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "[]" + MapDataTypeGo(attr.DataType)
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDataTypeGo(DataTypeFloat)
 			} else {
 				attr.LangType = MapDataTypeGo(attr.DataType)
 			}
