@@ -20,9 +20,9 @@ class {{class_name}}({{subclass_of}}):
     """
 
     possibleProfileList = {
-        "class": [{{#class_origin}}Profile.{{.}}.value, {{/class_origin}}],
+        "class": [{{#class_profile}}Profile.{{.}}.value, {{/class_profile}}],
 {{#attributes}}
-        "{{label}}": [{{#attr_origin}}Profile.{{.}}.value, {{/attr_origin}}],
+        "{{label}}": [{{#attr_profile}}Profile.{{.}}.value, {{/attr_profile}}],
 {{/attributes}}
     }
 

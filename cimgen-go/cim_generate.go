@@ -11,10 +11,34 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"text/template"
 )
+
+type generatorFunc func(spec *CIMSpecification, outputDir string) error
+
+var generators = map[string]generatorFunc{
+	"cpp":           (*CIMSpecification).GenerateCpp,
+	"go":            (*CIMSpecification).GenerateGo,
+	"java":          (*CIMSpecification).GenerateJava,
+	"javadb":        (*CIMSpecification).GenerateJavaDB,
+	"js":            (*CIMSpecification).GenerateJavaScript,
+	"proto":         (*CIMSpecification).GenerateProto,
+	"python":        (*CIMSpecification).GeneratePython,
+	"python-simple": (*CIMSpecification).GeneratePythonSimple,
+}
+
+func (spec *CIMSpecification) CimGenerate(lang, outputDir string) error {
+	generator, ok := generators[lang]
+	if !ok {
+		return fmt.Errorf("unknown language: %s", lang)
+	}
+
+	if err := generator(spec, outputDir); err != nil {
+		return fmt.Errorf("failed to generate %s code: %w", lang, err)
+	}
+	return nil
+}
 
 func createOutputDir(outputDir string) error {
 	if _, err := os.Stat(outputDir); os.IsNotExist(err) {
@@ -77,10 +101,13 @@ func wrapAndIndent(width, indent int, input string) string {
 	return buf.String()
 }
 
-func generateFile[T any](tmplFile, outputFile, outputDir string, input T) error {
+func generateFile[T any](tmplFile, outputFile, outputDir string, input T, extraFuncs template.FuncMap) error {
 	funcMap := template.FuncMap{
 		"wrapAndIndent": wrapAndIndent,
 		"add":           func(a, b int) int { return a + b },
+	}
+	for k, v := range extraFuncs {
+		funcMap[k] = v
 	}
 
 	// Since ParseFile does not work well with files in subdirectories, we read the file manually
@@ -106,57 +133,13 @@ func generateFile[T any](tmplFile, outputFile, outputDir string, input T) error 
 	return nil
 }
 
-func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]T) error {
+func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]T, extraFuncs template.FuncMap) error {
 	funcMap := template.FuncMap{
-		"wrapAndIndent":     wrapAndIndent,
-		"joinAttributesCpp": joinAttributesCpp,
-		"add":               func(a, b int) int { return a + b },
-		"getProtoImports": func(cimType CIMType) []string {
-			imports := make(map[string]bool)
-			for _, attr := range cimType.Attributes {
-				if !(attr.IsPrimitive || attr.IsCIMDatatype) && attr.LangType != "string" {
-					imports[attr.DataType] = true
-				}
-			}
-			for _, e := range cimType.EnumTypes {
-				imports[e] = true
-			}
-			result := make([]string, 0, len(imports))
-			for k := range imports {
-				result = append(result, k)
-			}
-			sort.Strings(result)
-			return result
-		},
-		"getCppImports": func(cimType CIMType) []string {
-			result := make([]string, 0)
-			for _, t := range cimType.PrimitiveTypes {
-				result = append(result, t)
-			}
-			for _, t := range cimType.CIMDatatypes {
-				result = append(result, t)
-			}
-			for _, t := range cimType.EnumTypes {
-				result = append(result, t)
-			}
-			sort.Strings(result)
-			return result
-		},
-		"getFixedImports": func(cimType CIMDatatype) []string {
-			imports := make(map[string]bool)
-			for _, attr := range cimType.Attributes {
-				if attr.IsFixed {
-					imports[attr.RDFRange] = true
-				}
-			}
-			result := make([]string, 0, len(imports))
-			for k := range imports {
-				result = append(result, k)
-			}
-			sort.Strings(result)
-			return result
-		},
-		"collectAttributeTypes": collectAttributeTypes,
+		"wrapAndIndent": wrapAndIndent,
+		"add":           func(a, b int) int { return a + b },
+	}
+	for k, v := range extraFuncs {
+		funcMap[k] = v
 	}
 
 	// Since ParseFile does not work well with files in subdirectories, we read the file manually
@@ -182,33 +165,6 @@ func generateFiles[T any](tmplFile, fileExt, outputDir string, input map[string]
 		}
 	}
 	return nil
-}
-
-func joinAttributesCpp(attributes []*CIMAttribute) string {
-	filtered := make([]string, 0)
-	for _, attr := range attributes {
-		if attr.IsClass {
-			filtered = append(filtered, attr.Label+"(nullptr)")
-		}
-	}
-	return strings.Join(filtered, ", ")
-}
-
-// collectAttributeTypes collects attribute types
-// each type is only included once and the list is sorted
-func collectAttributeTypes(attributes []*CIMAttribute) []string {
-	attributeTypes := make(map[string]bool)
-	for _, attr := range attributes {
-		if !(attr.IsPrimitive || attr.IsCIMDatatype || attr.IsEnumValue) {
-			attributeTypes[attr.DataType] = true
-		}
-	}
-	types := make([]string, 0, len(attributeTypes))
-	for k := range attributeTypes {
-		types = append(types, k)
-	}
-	sort.Strings(types)
-	return types
 }
 
 // cleanAllRecursively removes all files and subdirectories within dir recursively.

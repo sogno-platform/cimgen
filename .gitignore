@@ -5,7 +5,7 @@
 *.swp
 googletest/
 build/
-output/
+_output/
 .venv/
 *.egg-info/
 *.py[cod]

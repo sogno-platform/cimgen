@@ -4,7 +4,12 @@
 
 package cimgen
 
-import "path/filepath"
+import (
+	"path/filepath"
+	"sort"
+	"strings"
+	"text/template"
+)
 
 // GenerateCpp generates C++ source files from the CIM specification.
 func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
@@ -29,58 +34,63 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 	spec.setLangTypesCpp()
 	spec.setDefaultValuesCpp()
 
-	if err := generateFiles("cpp_header", ".hpp", outputDir, spec.Types); err != nil {
+	extraFuncs := template.FuncMap{
+		"getCppImports":         getCppImports,
+		"collectAttributeTypes": collectAttributeTypes,
+		"joinAttributesCpp":     joinAttributesCpp,
+	}
+	if err := generateFiles("cpp_header", ".hpp", outputDir, spec.Classes, extraFuncs); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_object", ".cpp", outputDir, spec.Types); err != nil {
+	if err := generateFiles("cpp_object", ".cpp", outputDir, spec.Classes, extraFuncs); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_enum_header", ".hpp", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("cpp_enum_header", ".hpp", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_enum_object", ".cpp", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("cpp_enum_object", ".cpp", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_constants_header", "CimConstants.hpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_constants_header", "CimConstants.hpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_constants_object", "CimConstants.cpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_constants_object", "CimConstants.cpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_classlist_header", "CIMClassList.hpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_classlist_header", "CIMClassList.hpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_classlist_object", "CIMClassList.cpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_classlist_object", "CIMClassList.cpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_profile_header", "CGMESProfile.hpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_profile_header", "CGMESProfile.hpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_profile_object", "CGMESProfile.cpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_profile_object", "CGMESProfile.cpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("cpp_iec61970", "IEC61970.hpp", outputDir, spec); err != nil {
+	if err := generateFile("cpp_iec61970", "IEC61970.hpp", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_float_header", ".hpp", outputDir, spec.CIMDatatypes); err != nil {
+	if err := generateFiles("cpp_float_header", ".hpp", outputDir, spec.CIMDatatypes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("cpp_float_object", ".cpp", outputDir, spec.CIMDatatypes); err != nil {
+	if err := generateFiles("cpp_float_object", ".cpp", outputDir, spec.CIMDatatypes, nil); err != nil {
 		return err
 	}
 	for _, pt := range spec.PrimitiveTypes {
 		if pt.Id == DataTypeFloat || pt.Id == DataTypeDecimal {
-			if err := generateFile("cpp_float_header", pt.Id+".hpp", outputDir, pt); err != nil {
+			if err := generateFile("cpp_float_header", pt.Id+".hpp", outputDir, pt, nil); err != nil {
 				return err
 			}
-			if err := generateFile("cpp_float_object", pt.Id+".cpp", outputDir, pt); err != nil {
+			if err := generateFile("cpp_float_object", pt.Id+".cpp", outputDir, pt, nil); err != nil {
 				return err
 			}
 		} else if pt.Id != DataTypeBoolean && pt.Id != DataTypeInteger {
-			if err := generateFile("cpp_string_header", pt.Id+".hpp", outputDir, pt); err != nil {
+			if err := generateFile("cpp_string_header", pt.Id+".hpp", outputDir, pt, nil); err != nil {
 				return err
 			}
-			if err := generateFile("cpp_string_object", pt.Id+".cpp", outputDir, pt); err != nil {
+			if err := generateFile("cpp_string_object", pt.Id+".cpp", outputDir, pt, nil); err != nil {
 				return err
 			}
 		}
@@ -90,10 +100,12 @@ func (spec *CIMSpecification) GenerateCpp(outputDir string) error {
 
 // setLangTypesCpp sets types for attributes based on their data types for C++ code generation.
 func (cimSpec *CIMSpecification) setLangTypesCpp() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "std::vector"
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDatatypeCpp(DataTypeFloat)
 			} else {
 				attr.LangType = MapDatatypeCpp(attr.DataType)
 			}
@@ -126,7 +138,7 @@ func MapDatatypeCpp(t string) string {
 
 // setDefaultValuesCpp sets default values for attributes based on their data types for C++ code generation.
 func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.DefaultValue = "{}" // Set default value for list attributes
@@ -134,6 +146,8 @@ func (cimSpec *CIMSpecification) setDefaultValuesCpp() {
 				attr.DefaultValue = "nullptr" // Set default value for class attributes
 			} else if attr.IsEnumValue {
 				attr.DefaultValue = "0" // Set default value for enum attributes
+			} else if attr.IsCIMDatatype {
+				attr.DefaultValue = MapDefaultValueCpp(DataTypeFloat)
 			} else {
 				attr.DefaultValue = MapDefaultValueCpp(attr.DataType)
 			}
@@ -154,4 +168,48 @@ func MapDefaultValueCpp(t string) string {
 	default: // primitive string attribute
 		return "\"\""
 	}
+}
+
+// getCppImports collects all attribute class declarations as sorted list.
+func getCppImports(cimClass CIMClass) []string {
+	imports := make([]string, 0)
+	for _, t := range cimClass.PrimitiveTypes {
+		imports = append(imports, t)
+	}
+	for _, t := range cimClass.CIMDatatypes {
+		imports = append(imports, t)
+	}
+	for _, t := range cimClass.EnumTypes {
+		imports = append(imports, t)
+	}
+	sort.Strings(imports)
+	return imports
+}
+
+// collectAttributeTypes collects attribute types.
+// Each type appears only once, and the list is sorted.
+func collectAttributeTypes(attributes []*CIMAttribute) []string {
+	attributeTypes := make(map[string]bool)
+	for _, attr := range attributes {
+		if !(attr.IsPrimitive || attr.IsCIMDatatype || attr.IsEnumValue) {
+			attributeTypes[attr.DataType] = true
+		}
+	}
+	types := make([]string, 0, len(attributeTypes))
+	for k := range attributeTypes {
+		types = append(types, k)
+	}
+	sort.Strings(types)
+	return types
+}
+
+// joinAttributesCpp joins nullptr assigns of all class attributes to one string.
+func joinAttributesCpp(attributes []*CIMAttribute) string {
+	filtered := make([]string, 0)
+	for _, attr := range attributes {
+		if attr.IsClass {
+			filtered = append(filtered, attr.VariableName+"(nullptr)")
+		}
+	}
+	return strings.Join(filtered, ", ")
 }

@@ -16,13 +16,13 @@ func (spec *CIMSpecification) GenerateJavaScript(outputDir string) error {
 
 	// TODO spec.setLangTypesJS()
 
-	if err := generateFiles("js_class", ".js", outputDir, spec.Types); err != nil {
+	if err := generateFiles("js_class", ".js", outputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("js_datatype", ".js", outputDir, spec.CIMDatatypes); err != nil {
+	if err := generateFiles("js_datatype", ".js", outputDir, spec.CIMDatatypes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("js_enum", ".js", outputDir, spec.Enums); err != nil {
+	if err := generateFiles("js_enum", ".js", outputDir, spec.Enums, nil); err != nil {
 		return err
 	}
 	primitiveTypes := make(map[string]*CIMPrimitive, len(spec.PrimitiveTypes))
@@ -31,16 +31,16 @@ func (spec *CIMSpecification) GenerateJavaScript(outputDir string) error {
 			primitiveTypes[k] = t
 		}
 	}
-	if err := generateFiles("js_primitive", ".js", outputDir, primitiveTypes); err != nil {
+	if err := generateFiles("js_primitive", ".js", outputDir, primitiveTypes, nil); err != nil {
 		return err
 	}
-	if err := generateFile("js_constants", "CimConstants.js", outputDir, spec); err != nil {
+	if err := generateFile("js_constants", "CimConstants.js", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("js_baseclass", "BaseClass.js", outputDir, spec); err != nil {
+	if err := generateFile("js_baseclass", "BaseClass.js", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("js_profile", "CGMESProfile.js", outputDir, spec); err != nil {
+	if err := generateFile("js_profile", "CGMESProfile.js", outputDir, spec, nil); err != nil {
 		return err
 	}
 	return nil

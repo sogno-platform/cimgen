@@ -86,7 +86,6 @@ def run_template(output_path: str, class_details: dict) -> None:
         attribute["is_primitive_string"] = _attribute_is_primitive_string(attribute) and "true" or ""
         if "inverse_role" in attribute:
             attribute["inverse_role_name"] = attribute["inverse_role"].replace(".", "_")
-        attribute["variable_name"] = _variable_name(attribute["label"], class_details["class_name"])
         attribute["default_value"] = _default_value(attribute)
 
     if class_details["is_a_datatype_class"] or class_details["class_name"] in ("Float", "Decimal"):
@@ -136,26 +135,11 @@ def _create_cgmes_profile(output_path: Path, profile_details: list[dict]) -> Non
         _write_templated_file(class_file, class_details, template_info["filename"])
 
 
-def _variable_name(label: str, class_name: str) -> str:
-    """Get the name of the label used as variable name.
-
-    Some label names are not allowed as name of a variable.
-    Prevent collision of label and class_name (e.g. AvailabilitySchedule in profile AvailabilitySchedule).
-
-    :param label:       Original label
-    :param class_name:  Original class name
-    :return:            Variable name
-    """
-    if label == "switch" or label == class_name:
-        label += "_"
-    return label
-
-
 def _get_nullptr_assigns(attributes: list[dict]) -> str:
     nullptr_list = []
     for attribute in attributes:
         if attribute["is_class_attribute"]:
-            nullptr_list.append(attribute["label"] + "(nullptr)")
+            nullptr_list.append(attribute["variable_name"] + "(nullptr)")
     if nullptr_list:
         return " : " + ", ".join(nullptr_list)
     return ""

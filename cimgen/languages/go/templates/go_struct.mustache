@@ -6,14 +6,12 @@
 
 package cimgostructs
 
-import "cimgo/encoding/cimgobase"
-
 type {{class_name}} struct {
 {{#subclass_of}}
 	{{subclass_of}}
 {{/subclass_of}}
 {{^subclass_of}}
-	cimgobase.Base
+	Base
 {{/subclass_of}}
 {{#attributes}}
 {{#is_used}}
@@ -42,7 +40,7 @@ type {{class_name}} struct {
 {{/attributes}}
 }
 
-var info{{class_name}} = cimgobase.CIMTypeInfo{
+var info{{class_name}} = CIMTypeInfo{
 	Id: "{{class_name}}",
 	Label: "{{class_name}}",
 	Namespace: "{{class_namespace}}",
@@ -50,11 +48,11 @@ var info{{class_name}} = cimgobase.CIMTypeInfo{
 	SuperType: "{{subclass_of}}",
 	Origin: "{{recommended_class_profile}}",
 	Origins: []string{
-{{#class_origin}}
+{{#class_profile}}
 		"{{.}}",
-{{/class_origin}}
+{{/class_profile}}
 	},
-	Attributes: map[string]cimgobase.CIMAttributeInfo{
+	Attributes: map[string]CIMAttributeInfo{
 {{#attributes}}
 {{#is_used}}
 		"{{about}}": {

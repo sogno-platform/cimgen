@@ -35,6 +35,7 @@ classifiers = [
 dev = [
   "pip-tools >= 7.6.1",
   "pre_commit",
+  "pytest",
   "reuse",
   "ruff",
 ]
@@ -55,8 +56,8 @@ build-backend = "setuptools.build_meta"
 include-package-data = true
 
 [tool.setuptools.package-data]
-# Include all .sql and .json files found in any package
-"*" = ["*.mustache", "*.java", "*.hpp", "*.cpp"]
+# Include all hardcoded files
+"*" = ["*.mustache", "*.java", "*.hpp", "*.cpp", "*.go"]
 
 [tool.setuptools.packages.find]
 include = ["cimgen*"]
@@ -68,3 +69,6 @@ extend-exclude = ["cimgen/languages/python/README.md"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
 ignore = []
+
+[tool.pytest.ini_options]
+testpaths = ["cimgen/tests"]

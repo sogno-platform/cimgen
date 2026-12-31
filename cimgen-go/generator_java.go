@@ -51,19 +51,19 @@ func (spec *CIMSpecification) GenerateJava(outputDir string) error {
 
 	spec.setLangTypesJava()
 
-	if err := generateFiles("java_class", ".java", outputDir, spec.Types); err != nil {
+	if err := generateFiles("java_class", ".java", outputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("java_enum", ".java", enumOutputDir, spec.Enums); err != nil {
+	if err := generateFiles("java_enum", ".java", enumOutputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFile("java_constants", "CimConstants.java", outputDir, spec); err != nil {
+	if err := generateFile("java_constants", "CimConstants.java", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("java_classlist", "CimClassMap.java", outputDir, spec); err != nil {
+	if err := generateFile("java_classlist", "CimClassMap.java", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("java_profile", "CGMESProfile.java", outputDir, spec); err != nil {
+	if err := generateFile("java_profile", "CGMESProfile.java", outputDir, spec, nil); err != nil {
 		return err
 	}
 	return nil
@@ -114,19 +114,19 @@ func (spec *CIMSpecification) GenerateJavaDB(outputDir string) error {
 
 	spec.setLangTypesJava()
 
-	if err := generateFiles("javadb_class", ".java", outputDir, spec.Types); err != nil {
+	if err := generateFiles("javadb_class", ".java", outputDir, spec.Classes, nil); err != nil {
 		return err
 	}
-	if err := generateFiles("javadb_enum", ".java", enumOutputDir, spec.Enums); err != nil {
+	if err := generateFiles("javadb_enum", ".java", enumOutputDir, spec.Enums, nil); err != nil {
 		return err
 	}
-	if err := generateFile("javadb_constants", "CimConstants.java", outputDir, spec); err != nil {
+	if err := generateFile("javadb_constants", "CimConstants.java", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("javadb_classlist", "CimClassMap.java", outputDir, spec); err != nil {
+	if err := generateFile("javadb_classlist", "CimClassMap.java", outputDir, spec, nil); err != nil {
 		return err
 	}
-	if err := generateFile("javadb_profile", "CGMESProfile.java", outputDir, spec); err != nil {
+	if err := generateFile("javadb_profile", "CGMESProfile.java", outputDir, spec, nil); err != nil {
 		return err
 	}
 	return nil
@@ -134,10 +134,12 @@ func (spec *CIMSpecification) GenerateJavaDB(outputDir string) error {
 
 // setLangTypesJava sets types for attributes based on their data types for Java code generation.
 func (cimSpec *CIMSpecification) setLangTypesJava() {
-	for _, t := range cimSpec.Types {
+	for _, t := range cimSpec.Classes {
 		for _, attr := range t.Attributes {
 			if attr.IsList {
 				attr.LangType = "HashSet"
+			} else if attr.IsCIMDatatype {
+				attr.LangType = MapDatatypeJava(DataTypeFloat)
 			} else {
 				attr.LangType = MapDatatypeJava(attr.DataType)
 			}

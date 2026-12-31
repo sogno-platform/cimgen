@@ -65,15 +65,15 @@ type CIMAttribute struct {
 	IsCIMDatatype              bool     // derived
 	IsClass                    bool     // derived
 	UseIDReference             bool     // derived
-	Origins                    []string // from RDF schema
+	Profiles                   []string // from RDF schema
 	CIMCategories              []string // from RDF schema
 	VariableName               string   // derived
 	CapitalizedVariableName    string   // derived
 	ColumnName                 string   // derived
 }
 
-// CIMType represents a CIM class/type with its properties and attributes.
-type CIMType struct {
+// CIMClass represents a CIM class with its properties and attributes.
+type CIMClass struct {
 	Id                 string          // from RDF schema - same as Label
 	Namespace          string          // from RDF schema
 	Comment            string          // from RDF schema
@@ -86,8 +86,8 @@ type CIMType struct {
 	PrimitiveTypes     []string        // derived
 	CIMDatatypes       []string        // derived
 	EnumTypes          []string        // derived
-	MainOrigin         string          // derived
-	Origins            []string        // from RDF schema
+	MainProfile        string          // derived
+	Profiles           []string        // from RDF schema
 	CIMCategories      []string        // from RDF schema
 	Attributes         []*CIMAttribute // from RDF schema
 	TableName          string          // derived
@@ -101,7 +101,7 @@ type CIMDatatype struct {
 	RDFType       string          // from RDF schema
 	LangType      string          // derived
 	PrimitiveType string          // derived
-	Origins       []string        // from RDF schema
+	Profiles      []string        // from RDF schema
 	CIMCategory   string          // from RDF schema
 	Attributes    []*CIMAttribute // from RDF schema
 }
@@ -114,7 +114,7 @@ type CIMPrimitive struct {
 	RDFType       string   // from RDF schema
 	DataType      string   // derived
 	LangType      string   // derived
-	Origins       []string // from RDF schema
+	Profiles      []string // from RDF schema
 }
 
 // CIMEnum represents a CIM enumeration with its values.
@@ -124,7 +124,7 @@ type CIMEnum struct {
 	Comment       string          // from RDF schema
 	CIMStereotype string          // from RDF schema
 	RDFType       string          // from RDF schema
-	Origins       []string        // from RDF schema
+	Profiles      []string        // from RDF schema
 	Values        []*CIMEnumValue // from RDF schema
 }
 
@@ -150,13 +150,13 @@ type CIMOntology struct {
 	Uris           []string // derived
 }
 
-// CIMSpecification represents the entire CIM specification with types, enums, and ontologies.
+// CIMSpecification represents the entire CIM specification with classes, enums, and ontologies.
 type CIMSpecification struct {
 	SpecificationNamespaces map[string]string
 	ProfileNamespaces       map[string]string
 	Ontologies              map[string]*CIMOntology
 	OntologyList            []*CIMOntology
-	Types                   map[string]*CIMType
+	Classes                 map[string]*CIMClass
 	Enums                   map[string]*CIMEnum
 	PrimitiveTypes          map[string]*CIMPrimitive
 	CIMDatatypes            map[string]*CIMDatatype
@@ -166,7 +166,7 @@ type CIMSpecification struct {
 // NewCIMSpecification creates and returns a new CIMSpecification instance.
 func NewCIMSpecification(cgmesVersion string) *CIMSpecification {
 	return &CIMSpecification{
-		Types:                   make(map[string]*CIMType, 0),
+		Classes:                 make(map[string]*CIMClass, 0),
 		Enums:                   make(map[string]*CIMEnum, 0),
 		Ontologies:              make(map[string]*CIMOntology, 0),
 		OntologyList:            make([]*CIMOntology, 0),
@@ -210,13 +210,13 @@ func (cimSpec *CIMSpecification) ImportCIMSchemaFiles(schemaFiles string) error 
 	return nil
 }
 
-// addRDFMap adds the CIM types, enums, and ontology from the input map to the CIMSpecification.
+// addRDFMap adds the CIM classes, enums, and ontology from the input map to the CIMSpecification.
 func (cimSpec *CIMSpecification) addRDFMap(inputMap map[string]interface{}) {
-	cimTypes, cimEnums, cimOntology, namespaces, cimDatatypes, cimPrimitives := processRDFMap(inputMap)
+	cimClasses, cimEnums, cimOntology, namespaces, cimDatatypes, cimPrimitives := processRDFMap(inputMap)
 	if slices.Contains([]string{"", "FH", "DH", "DM"}, cimOntology.Keyword) {
 		return
 	}
-	cimSpec.Types = mergeCimTypes(cimSpec.Types, cimTypes)
+	cimSpec.Classes = mergeCimClasses(cimSpec.Classes, cimClasses)
 	cimSpec.Enums = mergeCimEnums(cimSpec.Enums, cimEnums)
 	cimSpec.CIMDatatypes = mergeCIMDatatypes(cimSpec.CIMDatatypes, cimDatatypes)
 	cimSpec.PrimitiveTypes = mergePrimitives(cimSpec.PrimitiveTypes, cimPrimitives)
@@ -241,9 +241,9 @@ func (cimSpec *CIMSpecification) printSpecification(w io.Writer) error {
 	w.Write(jsonb)
 	fmt.Fprint(w, ",\n")
 
-	jsonb, err = json.MarshalIndent(cimSpec.Types, "", "  ")
+	jsonb, err = json.MarshalIndent(cimSpec.Classes, "", "  ")
 	if err != nil {
-		return fmt.Errorf("failed to marshal Types: %w", err)
+		return fmt.Errorf("failed to marshal Classes: %w", err)
 	}
 	w.Write(jsonb)
 	fmt.Fprint(w, ",\n")
@@ -271,13 +271,13 @@ func (cimSpec *CIMSpecification) printSpecification(w io.Writer) error {
 	return nil
 }
 
-// processRDFMap processes the RDF map and extracts CIM types, enums, and ontology.
-func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMType, map[string]*CIMEnum, CIMOntology, map[string]string, map[string]*CIMDatatype, map[string]*CIMPrimitive) {
+// processRDFMap processes the RDF map and extracts CIM classes, enums, and ontology.
+func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMClass, map[string]*CIMEnum, CIMOntology, map[string]string, map[string]*CIMDatatype, map[string]*CIMPrimitive) {
 	rdfMap := inputMap["rdf:RDF"].(map[string]interface{})
 	namespaces := processNamespaces(rdfMap)
 
 	descriptions := rdfMap["rdf:Description"].([]map[string]interface{})
-	cimTypes := make(map[string]*CIMType, 0)
+	cimClasses := make(map[string]*CIMClass, 0)
 	cimDatatypes := make(map[string]*CIMDatatype, 0)
 	cimPrimitives := make(map[string]*CIMPrimitive, 0)
 	cimEnums := make(map[string]*CIMEnum, 0)
@@ -292,25 +292,25 @@ func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMType, map[st
 		if strings.Contains(objType, "http://www.w3.org/2000/01/rdf-schema#Class") { // NOSONAR
 			if extractStringOrResource(v["cims:stereotype"]) == "http://iec.ch/TC57/NonStandard/UML#enumeration" { // NOSONAR
 				e := processEnum(v)
-				e.Origins = []string{cimOntology.Keyword}
+				e.Profiles = []string{cimOntology.Keyword}
 				cimEnums[e.Id] = &e
 			} else if extractStringOrResource(v["cims:stereotype"]) == "CIMDatatype" {
 				//TODO || extractStringOrResource(v["cims:stereotype"]) == "Compound" {
 				e := processCIMDatatypes(v)
-				e.Origins = []string{cimOntology.Keyword}
+				e.Profiles = []string{cimOntology.Keyword}
 				cimDatatypes[e.Id] = &e
 			} else if extractStringOrResource(v["cims:stereotype"]) == "Primitive" {
 				e := processPrimitives(v)
-				e.Origins = []string{cimOntology.Keyword}
+				e.Profiles = []string{cimOntology.Keyword}
 				cimPrimitives[e.Id] = &e
 			} else {
 				e := processClass(v)
-				e.Origins = []string{cimOntology.Keyword}
-				cimTypes[e.Id] = &e
+				e.Profiles = []string{cimOntology.Keyword}
+				cimClasses[e.Id] = &e
 			}
 		} else if strings.Contains(objType, "http://www.w3.org/1999/02/22-rdf-syntax-ns#Property") { // NOSONAR
 			if cimAttribute, err := processProperty(v); err == nil {
-				cimAttribute.Origins = []string{cimOntology.Keyword}
+				cimAttribute.Profiles = []string{cimOntology.Keyword}
 				cimAttributes = append(cimAttributes, &cimAttribute)
 			}
 		} else if strings.Contains(objType, "http://iec.ch/TC57/1999/rdf-schema-extensions-19990926#ClassCategory") { // NOSONAR
@@ -323,11 +323,11 @@ func processRDFMap(inputMap map[string]interface{}) (map[string]*CIMType, map[st
 		}
 	}
 
-	assignAttributesToTypes(cimTypes, cimAttributes)
+	assignAttributesToClasses(cimClasses, cimAttributes)
 	assignEnumValuesToEnums(cimEnums, cimEnumValues)
 	assignAttributesToCIMDataTypes(cimDatatypes, cimAttributes)
 
-	return cimTypes, cimEnums, cimOntology, namespaces, cimDatatypes, cimPrimitives
+	return cimClasses, cimEnums, cimOntology, namespaces, cimDatatypes, cimPrimitives
 }
 
 // processNamespaces collects all namespaces declared in the specification
@@ -399,14 +399,14 @@ func processOntologyV2V3(descriptions []map[string]interface{}) CIMOntology {
 	}
 }
 
-// processClass processes a map representing a CIM class and returns a CIMType struct.
-func processClass(classMap map[string]interface{}) CIMType {
+// processClass processes a map representing a CIM class and returns a CIMClass struct.
+func processClass(classMap map[string]interface{}) CIMClass {
 	id := extractURIEnd(extractValue(classMap, "@rdf:about"))
 	label := extractText(classMap, "rdfs:label")
 	if id != label {
-		slog.Warn("CIMType Id and Label do not match", "id", id, "label", label)
+		slog.Warn("CIMClass Id and Label do not match", "id", id, "label", label)
 	}
-	return CIMType{
+	return CIMClass{
 		Id:            id, // same as Label
 		SuperType:     extractURIEnd(extractResource(classMap, "rdfs:subClassOf")),
 		Comment:       cleanText(extractText(classMap, "rdfs:comment")),
@@ -533,7 +533,7 @@ func processEnumValue(classMap map[string]interface{}) CIMEnumValue {
 // processOntology processes a map representing a CIM ontology and returns a CIMOntology struct.
 func processOntology(classMap map[string]interface{}) CIMOntology {
 	namespace := extractURIPath(extractValue(classMap, "@rdf:about"))
-	name := strings.TrimSuffix(namespace, "-EU")
+	name := strings.TrimSuffix(strings.TrimSuffix(namespace, "-EU"), "Profile")
 	if idx := strings.LastIndex(name, "/"); idx != -1 {
 		name = name[idx+1:]
 	}
@@ -550,10 +550,10 @@ func processOntology(classMap map[string]interface{}) CIMOntology {
 	}
 }
 
-// assignAttributesToTypes assigns attributes to their corresponding CIM types based on RDFDomain.
-func assignAttributesToTypes(cimTypes map[string]*CIMType, attributes []*CIMAttribute) {
+// assignAttributesToClasses assigns attributes to their corresponding CIM classes based on RDFDomain.
+func assignAttributesToClasses(cimClasses map[string]*CIMClass, attributes []*CIMAttribute) {
 	for _, attr := range attributes {
-		if v, ok := cimTypes[attr.RDFDomain]; ok {
+		if v, ok := cimClasses[attr.RDFDomain]; ok {
 			if FindCIMAttributeByLabel(v.Attributes, attr.Label) != -1 {
 				slog.Warn("Attribute already exists in type", "attribute", attr.Label, "type", v.Id)
 				continue
@@ -606,37 +606,37 @@ func mergeNamespaces(namespacesMerged, namespaces map[string]string) map[string]
 	return namespacesMerged
 }
 
-// mergeCimTypes merges two maps of CIM types, combining attributes and origins for types with the same Id.
-func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
-	for k := range types {
-		if v, ok := typesMerged[k]; ok {
+// mergeCimClasses merges two maps of CIM classes, combining attributes and profiles for classes with the same Id.
+func mergeCimClasses(classesMerged, classes map[string]*CIMClass) map[string]*CIMClass {
+	for k := range classes {
+		if v, ok := classesMerged[k]; ok {
 			if v.SuperType == "" {
-				v.SuperType = types[k].SuperType
+				v.SuperType = classes[k].SuperType
 			}
 
-			if types[k].CIMStereotype != "" &&
+			if classes[k].CIMStereotype != "" &&
 				slices.Contains([]string{"", "abstract", "Description"}, v.CIMStereotype) {
-				v.CIMStereotype = types[k].CIMStereotype
+				v.CIMStereotype = classes[k].CIMStereotype
 			}
 
-			for _, cat := range types[k].CIMCategories {
+			for _, cat := range classes[k].CIMCategories {
 				if !slices.Contains(v.CIMCategories, cat) {
 					v.CIMCategories = append(v.CIMCategories, cat)
 				}
 			}
 
-			origin := types[k].Origins[0]
-			if origin != "" && !slices.Contains(v.Origins, origin) {
-				v.Origins = append(v.Origins, origin)
+			profile := classes[k].Profiles[0]
+			if profile != "" && !slices.Contains(v.Profiles, profile) {
+				v.Profiles = append(v.Profiles, profile)
 			}
 
-			for _, attr := range types[k].Attributes {
+			for _, attr := range classes[k].Attributes {
 				if existingAttrIndex := FindCIMAttributeByLabel(v.Attributes, attr.Label); existingAttrIndex != -1 {
 					// If the attribute already exists, we can merge the attributes
 					existingAttr := v.Attributes[existingAttrIndex]
-					origin = attr.Origins[0]
-					if origin != "" && !slices.Contains(existingAttr.Origins, origin) {
-						existingAttr.Origins = append(existingAttr.Origins, origin)
+					profile = attr.Profiles[0]
+					if profile != "" && !slices.Contains(existingAttr.Profiles, profile) {
+						existingAttr.Profiles = append(existingAttr.Profiles, profile)
 					}
 					for _, cat := range attr.CIMCategories {
 						if !slices.Contains(existingAttr.CIMCategories, cat) {
@@ -648,10 +648,10 @@ func mergeCimTypes(typesMerged, types map[string]*CIMType) map[string]*CIMType {
 				}
 			}
 		} else {
-			typesMerged[k] = types[k]
+			classesMerged[k] = classes[k]
 		}
 	}
-	return typesMerged
+	return classesMerged
 }
 
 // FindCIMAttributeByLabel searches for a CIMAttribute with the given Label in a slice.
@@ -664,7 +664,7 @@ func FindCIMAttributeByLabel(attrs []*CIMAttribute, label string) int {
 	return -1
 }
 
-// mergeCimEnums merges two maps of CIM enums, combining values and origins for enums with the same Id.
+// mergeCimEnums merges two maps of CIM enums, combining values and profiles for enums with the same Id.
 func mergeCimEnums(enumsMerged, enums map[string]*CIMEnum) map[string]*CIMEnum {
 	for k := range enums {
 		if v, ok := enumsMerged[k]; ok {
@@ -672,9 +672,9 @@ func mergeCimEnums(enumsMerged, enums map[string]*CIMEnum) map[string]*CIMEnum {
 				v.CIMStereotype = enums[k].CIMStereotype
 			}
 
-			origin := enums[k].Origins[0]
-			if origin != "" && !slices.Contains(v.Origins, origin) {
-				v.Origins = append(v.Origins, origin)
+			profile := enums[k].Profiles[0]
+			if profile != "" && !slices.Contains(v.Profiles, profile) {
+				v.Profiles = append(v.Profiles, profile)
 			}
 
 			for _, val := range enums[k].Values {
@@ -706,18 +706,18 @@ func mergeCIMDatatypes(typesMerged, types map[string]*CIMDatatype) map[string]*C
 				v.CIMStereotype = types[k].CIMStereotype
 			}
 
-			origin := types[k].Origins[0]
-			if origin != "" && !slices.Contains(v.Origins, origin) {
-				v.Origins = append(v.Origins, origin)
+			profile := types[k].Profiles[0]
+			if profile != "" && !slices.Contains(v.Profiles, profile) {
+				v.Profiles = append(v.Profiles, profile)
 			}
 
 			for _, attr := range types[k].Attributes {
 				if existingAttrIndex := FindCIMAttributeByLabel(v.Attributes, attr.Label); existingAttrIndex != -1 {
 					// If the attribute already exists, we can merge the attributes
 					existingAttr := v.Attributes[existingAttrIndex]
-					origin = attr.Origins[0]
-					if origin != "" && !slices.Contains(existingAttr.Origins, origin) {
-						existingAttr.Origins = append(existingAttr.Origins, origin)
+					profile = attr.Profiles[0]
+					if profile != "" && !slices.Contains(existingAttr.Profiles, profile) {
+						existingAttr.Profiles = append(existingAttr.Profiles, profile)
 					}
 				} else {
 					v.Attributes = append(v.Attributes, attr)
@@ -737,9 +737,9 @@ func mergePrimitives(typesMerged, types map[string]*CIMPrimitive) map[string]*CI
 				v.CIMStereotype = types[k].CIMStereotype
 			}
 
-			origin := types[k].Origins[0]
-			if origin != "" && !slices.Contains(v.Origins, origin) {
-				v.Origins = append(v.Origins, origin)
+			profile := types[k].Profiles[0]
+			if profile != "" && !slices.Contains(v.Profiles, profile) {
+				v.Profiles = append(v.Profiles, profile)
 			}
 		} else {
 			typesMerged[k] = types[k]

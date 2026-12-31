@@ -41,8 +41,8 @@ class {{.Id}} extends BaseClass {
         return attributeEntries;
     }
 
-    static possibleProfileList = {'class': [{{range .Origins}}CGMESProfile.shortNames.{{.}}, {{end}}],
-						{{range .Attributes}}{{if .IsAssociationUsed}}'{{.Label}}': [{{range .Origins}}CGMESProfile.shortNames.{{.}}, {{end}}],
+    static possibleProfileList = {'class': [{{range .Profiles}}CGMESProfile.shortNames.{{.}}, {{end}}],
+						{{range .Attributes}}{{if .IsAssociationUsed}}'{{.Label}}': [{{range .Profiles}}CGMESProfile.shortNames.{{.}}, {{end}}],
 						{{end}}{{end}} }
 
     static isMemberAttribute(attribute) {

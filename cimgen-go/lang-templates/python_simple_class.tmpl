@@ -19,15 +19,15 @@ class {{.Id}}({{if .SuperType}}{{.SuperType}}{{else}}Base{{end}}):
     """
 
     possibleProfileList = {
-        "class": [{{range .Origins}}Profile.{{.}}.value, {{end}}],
+        "class": [{{range .Profiles}}Profile.{{.}}.value, {{end}}],
 {{- range .Attributes}}
-        "{{.Label}}": [{{range .Origins}}Profile.{{.}}.value, {{end}}],
+        "{{.Label}}": [{{range .Profiles}}Profile.{{.}}.value, {{end}}],
 {{- end}}
     }
 
     serializationProfile = {}
 
-    recommendedClassProfile = Profile.{{.MainOrigin}}.value
+    recommendedClassProfile = Profile.{{.MainProfile}}.value
 {{if .SuperType}}
     __doc__ += "\nDocumentation of parent class {{.SuperType}}:\n" + {{.SuperType}}.__doc__
 {{- end}}

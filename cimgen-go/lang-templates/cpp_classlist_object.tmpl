@@ -14,7 +14,7 @@ const std::list<BaseClassDefiner>& getCIMClassList()
 {
 	static const std::list<BaseClassDefiner> classList =
 	{
-{{- range .Types}}
+{{- range .Classes}}
 		{{.Id}}::declare(),
 {{- end }}
 		UnknownType::declare(),

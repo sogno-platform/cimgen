@@ -71,7 +71,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
      */
 {{- if or .IsPrimitive .IsCIMDatatype .IsEnumValue}}
     @Column(name = "{{.ColumnName}}")
-    private {{.LangType}} {{.VariableName}}; // {{- if .IsEnumValue}} {{.DataType}} {{- else}} {{.CIMDataType}} {{- end}}
+    private {{.LangType}} {{.VariableName}}; // {{.DataType}}
 
     public {{.LangType}} get{{.CapitalizedVariableName}}() {
         return {{.VariableName}};
@@ -384,7 +384,7 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
 {{- range .Attributes}}
         {
             Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{- range .Origins}}
+{{- range .Profiles}}
             profiles.add(CGMESProfile.{{.}});
 {{- end}}
 {{- if or .IsPrimitive .IsCIMDatatype}}
@@ -410,13 +410,13 @@ public class {{.Id}} extends {{if .SuperType}}{{.SuperType}}{{else}}BaseClass{{e
     private static final Set<CGMESProfile> POSSIBLE_PROFILES;
     static {
         Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{- range .Origins}}
+{{- range .Profiles}}
         profiles.add(CGMESProfile.{{.}});
 {{- end}}
         POSSIBLE_PROFILES = Collections.unmodifiableSet(profiles);
     }
 
-    private static final CGMESProfile RECOMMENDED_PROFILE = CGMESProfile.{{.MainOrigin}};
+    private static final CGMESProfile RECOMMENDED_PROFILE = CGMESProfile.{{.MainProfile}};
 
     private static final Set<CGMESProfile> POSSIBLE_PROFILES_INCLUDING_ATTRIBUTES;
     static {

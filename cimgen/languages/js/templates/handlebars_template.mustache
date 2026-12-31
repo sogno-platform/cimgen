@@ -52,8 +52,8 @@ class {{class_name}} extends {{subclass_of}} {
         return attributeEntries;
     }
 
-    static possibleProfileList = {'class': [{{#class_origin}}CGMESProfile.shortNames.{{.}}, {{/class_origin}}],
-						{{#attributes}}'{{label}}': [{{#attr_origin}}CGMESProfile.shortNames.{{.}}, {{/attr_origin}}],
+    static possibleProfileList = {'class': [{{#class_profile}}CGMESProfile.shortNames.{{.}}, {{/class_profile}}],
+						{{#attributes}}'{{label}}': [{{#attr_profile}}CGMESProfile.shortNames.{{.}}, {{/attr_profile}}],
 						{{/attributes}} }
 
     static isMemberAttribute(attribute) {

@@ -12,7 +12,7 @@ from ..utils.profile import Profile
 {{.Id}} = Primitive(
     name="{{.Id}}",
     type={{.LangType}},
-    profiles=[{{range .Origins}}
+    profiles=[{{range .Profiles}}
         Profile.{{.}},{{end}}
     ],
 )

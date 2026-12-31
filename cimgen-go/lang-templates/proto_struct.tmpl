@@ -8,8 +8,8 @@ syntax = "proto3";
 package cimgen;
 
 option go_package = "proto/api/v1;apiv1";
-{{- range $customType := (getProtoImports .) }}
-import "{{ $customType }}.proto";
+{{- range (getProtoImports .) }}
+import "{{.}}.proto";
 {{- end }}
 {{- if .SuperType }}
 import "{{ .SuperType }}.proto";

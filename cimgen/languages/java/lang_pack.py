@@ -58,15 +58,6 @@ def run_template(output_path: str, class_details: dict) -> None:
                 attribute["primitive_java_type"] = "Double"
             else:
                 attribute["primitive_java_type"] = attribute["attribute_class"]
-        attribute["variable_name"] = _variable_name(attribute["label"], class_details["class_name"])
-        attribute["getter_name"] = _getter_setter_name("get", attribute["label"])
-        attribute["setter_name"] = _getter_setter_name("set", attribute["label"])
-        if attribute["is_class_attribute"] or attribute["is_list_attribute"]:
-            if "inverse_role" in attribute:
-                inverse_label = attribute["inverse_role"].split(".")[1]
-                attribute["inverse_setter"] = [_getter_setter_name("set", inverse_label)]
-            else:
-                attribute["inverse_setter"] = []
 
     if class_details["is_a_primitive_class"] or class_details["is_a_datatype_class"]:
         return
@@ -104,38 +95,6 @@ def _create_cgmes_profile(output_path: Path, profile_details: list[dict]) -> Non
     class_file = output_path / ("CGMESProfile" + profile_template_file["ext"])
     class_details = {"profiles": profile_details}
     _write_templated_file(class_file, class_details, profile_template_file["filename"])
-
-
-def _variable_name(label: str, class_name: str) -> str:
-    """Get the name of the label used as variable name.
-
-    Some label names are not allowed as name of a variable.
-    Prevent collision of label and class_name (e.g. AvailabilitySchedule in profile AvailabilitySchedule).
-
-    :param label:       Original label
-    :param class_name:  Original class name
-    :return:            Variable name
-    """
-    if label == "switch" or label == class_name:
-        label += "_"
-    return label
-
-
-def _getter_setter_name(prefix: str, label: str) -> str:
-    """Get the name of the getter/setter function for a label.
-
-    Add "get"/"set" as prefix and change the first character of the label to upper case.
-    Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
-
-    :param prefix:  "get"/"set"
-    :param label:   Original label
-    :return:        Name of the getter/setter function
-    """
-    if label[0].islower():
-        label = label[0].upper() + label[1:]
-    elif label == "Name":
-        label += "_"
-    return prefix + label
 
 
 def _attribute_is_primitive_string(attribute: dict) -> bool:

@@ -28,9 +28,9 @@ class {{class_name}}({{subclass_of}}):
         {{{default_value}}},
         json_schema_extra={
             "in_profiles": [
-                {{#attr_origin}}
+                {{#attr_profile}}
                 Profile.{{.}},
-                {{/attr_origin}}
+                {{/attr_profile}}
             ],
             "is_used": {{#is_used}}True{{/is_used}}{{^is_used}}False{{/is_used}},
             "namespace": "{{attribute_namespace}}",  # NOSONAR
@@ -65,9 +65,9 @@ class {{class_name}}({{subclass_of}}):
         where this element can be found.
         """
         return {
-            {{#class_origin}}
+            {{#class_profile}}
             Profile.{{.}},
-            {{/class_origin}}
+            {{/class_profile}}
         }
 
     @cached_property

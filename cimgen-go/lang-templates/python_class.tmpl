@@ -34,7 +34,7 @@ class {{.Id}}{{if .SuperType}}({{.SuperType}}){{else}}(Base){{end}}:
         default={{.DefaultValue}},
     {{- end}}
         json_schema_extra={
-            "in_profiles": [{{range .Origins}}
+            "in_profiles": [{{range .Profiles}}
                 Profile.{{.}},{{end}}
             ],
             "is_used": {{if .IsAssociationUsed}}True{{else}}False{{end}},
@@ -45,7 +45,7 @@ class {{.Id}}{{if .SuperType}}({{.SuperType}}){{else}}(Base){{end}}:
             "is_list_attribute": {{if .IsList}}True{{else}}False{{end}},
             "is_primitive_attribute": {{if .IsPrimitive}}True{{else}}False{{end}},
         {{- if or .IsCIMDatatype .IsPrimitive}}
-            "attribute_class": "{{.CIMDataType}}",
+            "attribute_class": "{{.DataType}}",
         {{- end}}
         },
     )
@@ -65,7 +65,7 @@ class {{.Id}}{{if .SuperType}}({{.SuperType}}){{else}}(Base){{end}}:
         where this element can be found.
         """
         return {
-            {{- range .Origins}}
+            {{- range .Profiles}}
             Profile.{{.}},
             {{- end}}
         }
@@ -76,4 +76,4 @@ class {{.Id}}{{if .SuperType}}({{.SuperType}}){{else}}(Base){{end}}:
         This is the profile with most of the attributes.
         It should be used to write the data to as few as possible files.
         """
-        return Profile.{{.MainOrigin}}
+        return Profile.{{.MainProfile}}

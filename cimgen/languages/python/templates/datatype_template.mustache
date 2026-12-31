@@ -20,8 +20,8 @@ from .{{.}} import {{.}}
     {{label}}={{attribute_class}}.{{is_fixed}},
 {{/is_fixed}}
 {{/attributes}}
-    profiles=[{{#class_origin}}
-        Profile.{{.}},{{/class_origin}}
+    profiles=[{{#class_profile}}
+        Profile.{{.}},{{/class_profile}}
     ],
 )
 {{#wrapped_class_comment}}

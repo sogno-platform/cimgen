@@ -7,7 +7,6 @@
 package cimgostructs
 
 import (
-	"cimgo/encoding/cimgobase"
 	"fmt"
 	"reflect"
 )
@@ -29,14 +28,14 @@ func NewCIMElementList() *CIMElementList {
 }
 
 func (ds *CIMElementList) AddElement(element interface{}) error {
-	elem, ok := element.(cimgobase.CIMElement)
+	elem, ok := element.(CIMElement)
 	if !ok {
 		return fmt.Errorf("element of type %T does not implement CIMElement", element)
 	}
 	id := elem.GetId()
 
 	if existing, ok := ds.Elements[id]; ok {
-		err := cimgobase.DeepMerge(reflect.ValueOf(existing), reflect.ValueOf(element))
+		err := DeepMerge(reflect.ValueOf(existing), reflect.ValueOf(element))
 		if err != nil {
 			return fmt.Errorf("ID conflict: element with ID %s already exists and cannot be merged: %v", id, err)
 		}

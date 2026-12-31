@@ -41,7 +41,7 @@ namespace CIMPP
 
 		/** \brief {{.Comment}} Default: {{.DefaultValue}} */
 {{- if or .IsPrimitive .IsCIMDatatype}}
-		CIMPP::{{.CIMDataType}} {{.VariableName}};
+		CIMPP::{{.DataType}} {{.VariableName}};
 {{- end}}
 {{- if .IsEnumValue}}
 		CIMPP::{{.DataType}} {{.VariableName}};

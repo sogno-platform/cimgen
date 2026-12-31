@@ -48,7 +48,7 @@ def build() -> None:
 
     # Set default output directory for cgmes_v2_4_15 and cgmes_v3_0_0
     if not args.output:
-        args.output = "output/" + args.lang
+        args.output = "_output/" + args.lang
         if args.version == CGMES2:
             args.output += "/v2"
         elif args.version == CGMES3:

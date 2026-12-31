@@ -147,7 +147,7 @@ public final class CimClassMap {
     private static final Map<String, Function<String, BaseClass>> CREATE_MAP;
     static {
         var map = new LinkedHashMap<String, Function<String, BaseClass>>();
-{{range .Types}}
+{{range .Classes}}
         map.put("{{.Id}}", rdfid -> new {{.Id}}(rdfid));
 {{- end }}
 
@@ -157,7 +157,7 @@ public final class CimClassMap {
     /**
      * Repositories used to save and read CIM objects to/from the database.
      */
-{{- range .Types}}
+{{- range .Classes}}
     @Autowired private {{.Id}}.Repository repo{{.Id}};
 {{- end }}
 
@@ -167,7 +167,7 @@ public final class CimClassMap {
     private final Map<String, Function<Iterable<BaseClass>, Iterable<BaseClass>>> SAVE_MAP;
     {
         var map = new LinkedHashMap<String, Function<Iterable<BaseClass>, Iterable<BaseClass>>>();
-{{range .Types}}
+{{range .Classes}}
         map.put("{{.Id}}", objList -> saveAll(repo{{.Id}}, objList));
 {{- end }}
 
@@ -185,7 +185,7 @@ public final class CimClassMap {
     private final Map<String, Function<Iterable<Long>, Iterable<BaseClass>>> READ_MAP;
     {
         var map = new LinkedHashMap<String, Function<Iterable<Long>, Iterable<BaseClass>>>();
-{{range .Types}}
+{{range .Classes}}
         map.put("{{.Id}}", idList -> findAllById(repo{{.Id}}, idList));
 {{- end }}
 
@@ -203,7 +203,7 @@ public final class CimClassMap {
     private final Map<String, Consumer<Iterable<Long>>> DELETE_MAP;
     {
         var map = new LinkedHashMap<String, Consumer<Iterable<Long>>>();
-{{range .Types}}
+{{range .Classes}}
         map.put("{{.Id}}", idList -> repo{{.Id}}.deleteAllById(idList));
 {{- end }}
 

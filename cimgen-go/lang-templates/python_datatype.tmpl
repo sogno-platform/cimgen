@@ -7,8 +7,8 @@
 
 from ..utils.datatypes import CIMDatatype
 from ..utils.profile import Profile
-{{- range $type := (getFixedImports .)}}
-from .{{$type}} import {{$type}}
+{{- range (getFixedImports .)}}
+from .{{.}} import {{.}}
 {{- end }}
 
 
@@ -17,10 +17,10 @@ from .{{$type}} import {{$type}}
     type={{.LangType}},
     {{- range .Attributes}}
     {{- if .IsFixed}}
-    {{.Label}}={{.RDFRange}}.{{.CIMIsFixed}},
+    {{.Label}}={{.DataType}}.{{.CIMIsFixed}},
     {{- end}}
     {{- end}}
-    profiles=[{{range .Origins}}
+    profiles=[{{range .Profiles}}
         Profile.{{.}},{{end}}
     ],
 )

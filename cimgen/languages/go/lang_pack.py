@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
+import shutil
 from importlib.resources import files
 from pathlib import Path
 
@@ -19,10 +20,15 @@ def setup(
     output_path: str, version: str, cgmes_profile_details: list[dict], namespaces: dict[str, str]
 ) -> None:  # NOSONAR
     _init_concrete_classes()
+    source_dir = Path(__file__).parent
     dest_dir = Path(output_path)
-    dest_dir.mkdir(parents=True, exist_ok=True)
     for file in dest_dir.glob("**/*.go"):
         file.unlink()
+    # Add all hardcoded utils and create parent dir
+    for file in source_dir.glob("*.go"):
+        dest_file = dest_dir / file.name
+        dest_file.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(file, dest_file)
     _create_constants(dest_dir, version, namespaces)
 
 
@@ -31,7 +37,7 @@ struct_template_file = {"filename": "go_struct.mustache", "ext": ".go"}
 type_alias_template_file = {"filename": "go_type_alias.mustache", "ext": ".go"}
 enum_template_file = {"filename": "go_enum.mustache", "ext": ".go"}
 constants_template_file = {"filename": "go_constants.mustache", "ext": ".go"}
-struct_lists_template_file = {"filename": "go_classlist.mustache", "ext": ".go"}
+struct_lists_template_file = {"filename": "go_struct_lists.mustache", "ext": ".go"}
 
 _concrete_classes: list[str] = []
 
@@ -48,7 +54,6 @@ def get_class_location(class_name: str, class_map: dict, version: str) -> str:  
 def run_template(output_path: str, class_details: dict) -> None:
     # Add some attribute infos
     for attribute in class_details["attributes"]:
-        attribute["capitalized_variable_name"] = _capitalized_variable_name(attribute["label"])
         attribute["lang_type"] = _lang_type(attribute)
 
     if class_details["is_a_primitive_class"]:
@@ -83,21 +88,6 @@ def _create_constants(output_path: Path, version: str, namespaces: dict[str, str
     namespaces_list = [{"ns": ns, "uri": uri} for ns, uri in sorted(namespaces.items())]
     class_details = {"version": version, "namespaces": namespaces_list}
     _write_templated_file(class_file, class_details, constants_template_file["filename"])
-
-
-def _capitalized_variable_name(label: str) -> str:
-    """Get the name of the label used as variable name with upper case first character.
-
-    Prevent collision of "Name" with "name" in IdentifiedObject, NameType, NamingAuthority.
-
-    :param label:  Original label
-    :return:       Capitalized variable name
-    """
-    if label[0].islower():
-        label = label[0].upper() + label[1:]
-    elif label == "Name":
-        label += "_"
-    return label
 
 
 def _lang_type(attribute: dict) -> str:

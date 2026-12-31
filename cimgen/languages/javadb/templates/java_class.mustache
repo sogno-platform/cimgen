@@ -73,33 +73,33 @@ public class {{class_name}} extends {{subclass_of}} {
     @Column(name = "{{column_name}}")
     private {{primitive_java_type}} {{variable_name}}; // {{attribute_class}}
 
-    public {{primitive_java_type}} {{getter_name}}() {
+    public {{primitive_java_type}} get{{capitalized_variable_name}}() {
         return {{variable_name}};
     }
 
-    public void {{setter_name}}({{primitive_java_type}} _value_) {
+    public void set{{capitalized_variable_name}}({{primitive_java_type}} _value_) {
         {{variable_name}} = _value_;
     }
 
-    private static Object {{getter_name}}(BaseClass _this_) {
-        return (({{class_name}}) _this_).{{getter_name}}();
+    private static Object get{{capitalized_variable_name}}(BaseClass _this_) {
+        return (({{class_name}}) _this_).get{{capitalized_variable_name}}();
     }
 
 {{#is_primitive_string}}
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof String) {
-            (({{class_name}}) _this_).{{setter_name}}((String) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}((String) _value_);
         } else {
             throw new IllegalArgumentException("Object is not String");
         }
     }
 {{/is_primitive_string}}
 {{^is_primitive_string}}
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof {{primitive_java_type}}) {
-            (({{class_name}}) _this_).{{setter_name}}(({{primitive_java_type}}) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}(({{primitive_java_type}}) _value_);
         } else if (_value_ instanceof String) {
-            (({{class_name}}) _this_).{{setter_name}}(get{{primitive_java_type}}FromString((String) _value_));
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}(get{{primitive_java_type}}FromString((String) _value_));
         } else {
             throw new IllegalArgumentException("Object is neither {{primitive_java_type}} nor String");
         }
@@ -110,23 +110,23 @@ public class {{class_name}} extends {{subclass_of}} {
     @Column(name = "{{column_name}}")
     private Double {{variable_name}}; // {{attribute_class}}
 
-    public Double {{getter_name}}() {
+    public Double get{{capitalized_variable_name}}() {
         return {{variable_name}};
     }
 
-    public void {{setter_name}}(Double _value_) {
+    public void set{{capitalized_variable_name}}(Double _value_) {
         {{variable_name}} = _value_;
     }
 
-    private static Object {{getter_name}}(BaseClass _this_) {
-        return (({{class_name}}) _this_).{{getter_name}}();
+    private static Object get{{capitalized_variable_name}}(BaseClass _this_) {
+        return (({{class_name}}) _this_).get{{capitalized_variable_name}}();
     }
 
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof Double) {
-            (({{class_name}}) _this_).{{setter_name}}((Double) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}((Double) _value_);
         } else if (_value_ instanceof String) {
-            (({{class_name}}) _this_).{{setter_name}}(getDoubleFromString((String) _value_));
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}(getDoubleFromString((String) _value_));
         } else {
             throw new IllegalArgumentException("Object is neither Double nor String");
         }
@@ -136,21 +136,21 @@ public class {{class_name}} extends {{subclass_of}} {
     @Column(name = "{{column_name}}")
     private String {{variable_name}}; // {{attribute_class}}
 
-    public String {{getter_name}}() {
+    public String get{{capitalized_variable_name}}() {
         return {{variable_name}};
     }
 
-    public void {{setter_name}}(String _value_) {
+    public void set{{capitalized_variable_name}}(String _value_) {
         {{variable_name}} = _value_;
     }
 
-    private static Object {{getter_name}}(BaseClass _this_) {
-        return (({{class_name}}) _this_).{{getter_name}}();
+    private static Object get{{capitalized_variable_name}}(BaseClass _this_) {
+        return (({{class_name}}) _this_).get{{capitalized_variable_name}}();
     }
 
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof String) {
-            (({{class_name}}) _this_).{{setter_name}}((String) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}((String) _value_);
         } else {
             throw new IllegalArgumentException("Object is not String");
         }
@@ -162,7 +162,7 @@ public class {{class_name}} extends {{subclass_of}} {
     private {{attribute_class}} {{variable_name}}; // ManyToOne
 {{/is_attribute_with_inverse_list}}
 {{^is_attribute_with_inverse_list}}
-    private {{attribute_class}} {{variable_name}};{{#inverse_setter}} // OneToOne{{/inverse_setter}}
+    private {{attribute_class}} {{variable_name}};{{#capitalized_inverse_role}} // OneToOne{{/capitalized_inverse_role}}
 {{/is_attribute_with_inverse_list}}
 
 {{#is_used}}
@@ -173,25 +173,25 @@ public class {{class_name}} extends {{subclass_of}} {
 {{/is_used}}
     private String {{variable_name}}Id;
 
-    public {{attribute_class}} {{getter_name}}() {
+    public {{attribute_class}} get{{capitalized_variable_name}}() {
         return {{variable_name}};
     }
 
-    public void {{setter_name}}({{attribute_class}} _object_) {
+    public void set{{capitalized_variable_name}}({{attribute_class}} _object_) {
         if (!Objects.equals(_object_.getCimModel(), getCimModel())) {
             throw new IllegalArgumentException("Object belongs to different model");
         }
         if ({{variable_name}} != _object_) {
             {{variable_name}} = _object_;
-{{#inverse_setter}}
-            _object_.{{.}}(this);
-{{/inverse_setter}}
+{{#capitalized_inverse_role}}
+            _object_.set{{.}}(this);
+{{/capitalized_inverse_role}}
             {{variable_name}}Id = _object_.getRdfid();
         }
     }
 
-    private static Object {{getter_name}}(BaseClass _this_) {
-        var obj = (({{class_name}}) _this_).{{getter_name}}();
+    private static Object get{{capitalized_variable_name}}(BaseClass _this_) {
+        var obj = (({{class_name}}) _this_).get{{capitalized_variable_name}}();
         var id = (({{class_name}}) _this_).{{variable_name}}Id;
         if (obj == null && id != null) {
             return id;
@@ -199,11 +199,11 @@ public class {{class_name}} extends {{subclass_of}} {
         return obj;
     }
 
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof String) {
             (({{class_name}}) _this_).{{variable_name}}Id = (String) _value_;
         } else if (_value_ instanceof {{attribute_class}}) {
-            (({{class_name}}) _this_).{{setter_name}}(({{attribute_class}}) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}(({{attribute_class}}) _value_);
         } else {
             throw new IllegalArgumentException("Object is not {{attribute_class}}");
         }
@@ -215,7 +215,7 @@ public class {{class_name}} extends {{subclass_of}} {
     private Set<{{attribute_class}}> {{variable_name}} = new HashSet<>(); // ManyToMany
 {{/is_attribute_with_inverse_list}}
 {{^is_attribute_with_inverse_list}}
-    private Set<{{attribute_class}}> {{variable_name}} = new HashSet<>();{{#inverse_setter}} // OneToMany{{/inverse_setter}}
+    private Set<{{attribute_class}}> {{variable_name}} = new HashSet<>();{{#capitalized_inverse_role}} // OneToMany{{/capitalized_inverse_role}}
 {{/is_attribute_with_inverse_list}}
 
 {{#is_used}}
@@ -228,25 +228,25 @@ public class {{class_name}} extends {{subclass_of}} {
 {{/is_used}}
     private Set<String> {{variable_name}}IdSet = new HashSet<>();
 
-    public Set<{{attribute_class}}> {{getter_name}}() {
+    public Set<{{attribute_class}}> get{{capitalized_variable_name}}() {
         return {{variable_name}};
     }
 
-    public void {{setter_name}}({{attribute_class}} _object_) {
+    public void set{{capitalized_variable_name}}({{attribute_class}} _object_) {
         if (!Objects.equals(_object_.getCimModel(), getCimModel())) {
             throw new IllegalArgumentException("Object belongs to different model");
         }
         if (!{{variable_name}}.contains(_object_)) {
             {{variable_name}}.add(_object_);
-{{#inverse_setter}}
-            _object_.{{.}}(this);
-{{/inverse_setter}}
+{{#capitalized_inverse_role}}
+            _object_.set{{.}}(this);
+{{/capitalized_inverse_role}}
             {{variable_name}}IdSet.add(_object_.getRdfid());
         }
     }
 
-    private static Object {{getter_name}}(BaseClass _this_) {
-        var objs = (({{class_name}}) _this_).{{getter_name}}();
+    private static Object get{{capitalized_variable_name}}(BaseClass _this_) {
+        var objs = (({{class_name}}) _this_).get{{capitalized_variable_name}}();
         var ids = (({{class_name}}) _this_).{{variable_name}}IdSet;
         if (objs.size() < ids.size()) {
             return ids;
@@ -254,11 +254,11 @@ public class {{class_name}} extends {{subclass_of}} {
         return objs;
     }
 
-    private static void {{setter_name}}(BaseClass _this_, Object _value_) {
+    private static void set{{capitalized_variable_name}}(BaseClass _this_, Object _value_) {
         if (_value_ instanceof String) {
             (({{class_name}}) _this_).{{variable_name}}IdSet.add((String) _value_);
         } else if (_value_ instanceof {{attribute_class}}) {
-            (({{class_name}}) _this_).{{setter_name}}(({{attribute_class}}) _value_);
+            (({{class_name}}) _this_).set{{capitalized_variable_name}}(({{attribute_class}}) _value_);
         } else {
             throw new IllegalArgumentException("Object is not {{attribute_class}}");
         }
@@ -458,32 +458,32 @@ public class {{class_name}} extends {{subclass_of}} {
 {{#attributes}}
         {
             Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{#attr_origin}}
+{{#attr_profile}}
             profiles.add(CGMESProfile.{{.}});
-{{/attr_origin}}
+{{/attr_profile}}
 {{#is_primitive_attribute}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, true, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, true, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_primitive_attribute}}
 {{#is_datatype_attribute}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, true, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, true, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_datatype_attribute}}
 {{#is_enum_attribute}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, true, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, true, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_enum_attribute}}
 {{#is_class_attribute}}
 {{#is_used}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_used}}
 {{^is_used}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", false, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", false, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_used}}
 {{/is_class_attribute}}
 {{#is_list_attribute}}
 {{#is_used}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", true, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_used}}
 {{^is_used}}
-            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", false, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::{{getter_name}}, {{class_name}}::{{setter_name}}));
+            map.put("{{label}}", new AttrDetails("{{class_name}}.{{label}}", false, "{{attribute_namespace}}", profiles, false, false, {{class_name}}::get{{capitalized_variable_name}}, {{class_name}}::set{{capitalized_variable_name}}));
 {{/is_used}}
 {{/is_list_attribute}}
         }
@@ -496,9 +496,9 @@ public class {{class_name}} extends {{subclass_of}} {
     private static final Set<CGMESProfile> POSSIBLE_PROFILES;
     static {
         Set<CGMESProfile> profiles = new LinkedHashSet<>();
-{{#class_origin}}
+{{#class_profile}}
         profiles.add(CGMESProfile.{{.}});
-{{/class_origin}}
+{{/class_profile}}
         POSSIBLE_PROFILES = Collections.unmodifiableSet(profiles);
     }
 

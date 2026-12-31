@@ -7,14 +7,13 @@
 package cimgostructs
 
 import (
-	"cimgo/encoding/cimgobase"
 	"fmt"
 	"reflect"
 )
 
 type CIMElementList struct {
 	Elements map[string]interface{}
-	{{- range .Types}}
+	{{- range .Classes}}
 	{{- if eq .CIMStereotype "concrete"}}
 	{{.Id}}s map[string]*{{.Id}}
 	{{- end}}
@@ -24,7 +23,7 @@ type CIMElementList struct {
 func NewCIMElementList() *CIMElementList {
 	return &CIMElementList{
 		Elements: make(map[string]interface{}),
-		{{- range .Types}}
+		{{- range .Classes}}
 		{{- if eq .CIMStereotype "concrete"}}
 		{{.Id}}s: make(map[string]*{{.Id}}),
 		{{- end}}
@@ -33,14 +32,14 @@ func NewCIMElementList() *CIMElementList {
 }
 
 func (ds *CIMElementList) AddElement(element interface{}) error {
-	elem, ok := element.(cimgobase.CIMElement)
+	elem, ok := element.(CIMElement)
 	if !ok {
 		return fmt.Errorf("element of type %T does not implement CIMElement", element)
 	}
 	id := elem.GetId()
 
 	if existing, ok := ds.Elements[id]; ok {
-		err := cimgobase.DeepMerge(reflect.ValueOf(existing), reflect.ValueOf(element))
+		err := DeepMerge(reflect.ValueOf(existing), reflect.ValueOf(element))
 		if err != nil {
 			return fmt.Errorf("ID conflict: element with ID %s already exists and cannot be merged: %v", id, err)
 		}
@@ -48,7 +47,7 @@ func (ds *CIMElementList) AddElement(element interface{}) error {
 		// Add new element
 		ds.Elements[id] = element
 		switch e := element.(type) {
-		{{- range .Types}}
+		{{- range .Classes}}
 		{{- if eq .CIMStereotype "concrete"}}
 		case *{{.Id}}:
 			ds.{{.Id}}s[e.GetId()] = e
@@ -62,7 +61,7 @@ func (ds *CIMElementList) AddElement(element interface{}) error {
 }
 
 var StructMap = map[string]func() interface{}{
-	{{- range .Types}}
+	{{- range .Classes}}
 	{{- if eq .CIMStereotype "concrete"}}
 	"{{.Id}}": func() interface{} {
 		return &{{.Id}}{}

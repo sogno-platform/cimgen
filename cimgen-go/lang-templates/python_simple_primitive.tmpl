@@ -16,12 +16,12 @@ class {{.Id}}(Base):
     """
 
     possibleProfileList = {
-        "class": [{{range .Origins}}Profile.{{.}}.value, {{end}}],
+        "class": [{{range .Profiles}}Profile.{{.}}.value, {{end}}],
     }
 
     serializationProfile = {}
 
-    recommendedClassProfile = Profile.{{index .Origins 0}}.value
+    recommendedClassProfile = Profile.{{index .Profiles 0}}.value
 
 
     def __init__(self):

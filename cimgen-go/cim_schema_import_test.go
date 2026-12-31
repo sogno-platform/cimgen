@@ -7,21 +7,22 @@ package cimgen
 import (
 	"crypto/sha256"
 	"fmt"
+	"io"
 	"os"
 	"testing"
 )
 
 func TestSchemaImportCGMES2(t *testing.T) {
-	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "c32561e2f428d6cea6ba98d73980fdddb73f004561e7023da5fe1a5711789d40")
+	testSchemaImport(t, CGMES2, CGMES2_SCHEMA, "cim_schema_import_test.v2.json", "a6f707ccee7f0bcae4af8899e60a07abf001ee17462060b286dfce659f4e1811")
 }
 
 func TestSchemaImportCGMES3(t *testing.T) {
-	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "bb70422109e008b761d582bbb5de13de65d48cf5bc88b381d39b0be66779add5")
+	testSchemaImport(t, CGMES3, CGMES3_SCHEMA, "cim_schema_import_test.v3.json", "9195f9df36272cd277913604ab2ca1fbc12d3b08edc9083634c39235ce3e19dc")
 }
 
-func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expectedHash string) {
+func testSchemaImport(t *testing.T, version, schema, output, expectedHash string) {
 	t.Helper()
-	t.Logf("Start CIM schema import test for %s", cgmesVersion)
+	t.Logf("Start CIM schema import test for %s", version)
 
 	t.Log("Write imported schema to file:", output)
 	f, err := os.Create(output)
@@ -30,27 +31,23 @@ func testSchemaImport(t *testing.T, cgmesVersion, schemaPattern, output, expecte
 	}
 	defer f.Close()
 
-	cimSpec := NewCIMSpecification(cgmesVersion)
-	if err := cimSpec.ImportCIMSchemaFiles(schemaPattern); err != nil {
-		t.Fatalf("ImportCIMSchemaFiles failed: %v", err)
+	cimSpec := NewCIMSpecification(version)
+	if err := cimSpec.ImportCIMSchemaFiles(schema); err != nil {
+		t.Fatalf("Failed to import CIM schema files: %v", err)
 	}
 
-	if err := cimSpec.printSpecification(f); err != nil {
+	hasher := sha256.New()
+	mw := io.MultiWriter(f, hasher)
+	if err := cimSpec.printSpecification(mw); err != nil {
 		t.Fatalf("printSpecification failed: %v", err)
 	}
 
-	// Compute hash of the output file for verification
-	f.Sync()
-	data, err := os.ReadFile(output)
-	if err != nil {
-		t.Fatalf("Cannot read output file for hashing: %v", err)
-	}
-	hash := sha256.Sum256(data)
-	t.Logf("SHA256 hash of output file: %x", hash)
+	hash := fmt.Sprintf("%x", hasher.Sum(nil))
+	t.Logf("SHA256 hash of output file: %s", hash)
 
 	// Test output file against expected hash
-	if fmt.Sprintf("%x", hash) != expectedHash {
-		t.Error("CIM schema import test failed, output file hash does not match expected hash")
+	if hash != expectedHash {
+		t.Errorf("hash mismatch:\nwant: %q\ngot:  %q", expectedHash, hash)
 	}
 }
 
@@ -164,7 +161,7 @@ func TestExtractText(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := extractText(tc.obj, tc.key)
 			if actual != tc.expected {
-				t.Errorf("extractText() = %q, want %q", actual, tc.expected)
+				t.Errorf("extractText() mismatch:\nwant: %q\ngot:  %q", tc.expected, actual)
 			}
 		})
 	}
@@ -192,7 +189,7 @@ func TestCleanText(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			actual := cleanText(tc.htmlString)
 			if actual != tc.expected {
-				t.Errorf("cleanText() = %q, want %q", actual, tc.expected)
+				t.Errorf("cleanText() mismatch:\nwant: %q\ngot:  %q", tc.expected, actual)
 			}
 		})
 	}

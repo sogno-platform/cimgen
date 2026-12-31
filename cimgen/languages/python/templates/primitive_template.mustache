@@ -12,8 +12,8 @@ from ..utils.profile import Profile
 {{class_name}} = Primitive(
     name="{{class_name}}",
     type={{python_type}},
-    profiles=[{{#class_origin}}
-        Profile.{{.}},{{/class_origin}}
+    profiles=[{{#class_profile}}
+        Profile.{{.}},{{/class_profile}}
     ],
 )
 {{#wrapped_class_comment}}
